@@ -1,4 +1,7 @@
-
+Gmail	Laforet Pario <parioetlaforet@gmail.com>
+app
+ms.morimoto <ms.morimoto@suido.city.kyoto.lg.jp>	2026年12月24日 17:09
+To: parioetlaforet@gmail.com
 <!--
   何をコードしているか：
   2D着陸ポッド物理シミュレーター「PODSIM // 2D LANDER」の初期プロトタイプ（単一HTML/Canvas構成）。
@@ -12,11 +15,12 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>PODSIM // 2D LANDER</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
   html, body {
+
     width: 100%; height: 100%; overflow: hidden;
     background: #060a10; color: #c8e6ff;
     font-family: "Consolas", "Monaco", "Courier New", monospace;
@@ -40,13 +44,132 @@
     cursor: pointer; transition: background 0.12s, color 0.12s, border-color 0.12s;
   }
   .btn:hover { background: #152a42; color: #ffffff; }
-  .btn.active {
+ .btn.active {
     background: #173b5c; color: #67f3ff; border-color: #4ad8eb;
   }
+  .btn.emerg {
+    background: #291116; color: #ff9e80; border-color: #8c2f39;
+  }
+.btn.emerg:hover {
+    background: #421820; color: #ffd6c7; border-color: #ff6b6b;
+  }
+  .btn.case-on {
+    background: #122e24; color: #55ffaa; border-color: #2f8f66;
+  }
+  #scenarioModal {
+    position: fixed; inset: 0; z-index: 40;
+    display: none; align-items: center; justify-content: center;
+    background: rgba(3, 8, 14, 0.78);
+    padding: 16px;
+  }
+  #scenarioModal.open { display: flex; }
+  .sc-card {
+    width: min(560px, 94vw); max-height: 82vh; overflow-y: auto;
+    background: #07111c; border: 1px solid #3a7ca5;
+    padding: 14px 16px; color: #c8e6ff;
+    font: 12px/1.55 Consolas, monospace;
+  }
+  .sc-head {
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 1px solid #1f3d5a; padding-bottom: 8px; margin-bottom: 10px;
+  }
+  .sc-title { color: #55ffaa; font-weight: bold; font-size: 13px; }
+  .sc-node {
+    border: 1px solid #1c354f; background: rgba(10, 22, 34, 0.72);
+    padding: 8px 10px; margin-bottom: 8px;
+  }
+  .sc-node.done { border-color: #2f8f66; }
+  .sc-node.locked { opacity: 0.55; }
+  .sc-tag { font-weight: bold; margin-right: 6px; }
+  .sc-tag.open { color: #67f3ff; }
+  .sc-tag.done { color: #55ffaa; }
+  .sc-tag.locked { color: #8da2b8; }
+  .sc-clue { color: #ffd27d; margin-top: 5px; font-size: 11px; }
+.sc-final {
+    border: 1px solid #55ffaa; background: rgba(16, 48, 36, 0.45);
+    padding: 10px; margin-top: 10px; color: #d8ffeb;
+  }
+  #btnQuickStarGuide {
+    position: fixed;
+    left: 14px;
+    bottom: 72px;
+    z-index: 25;
+    display: none;
+    background: rgba(12, 42, 58, 0.94);
+    color: #67f3ff;
+    border: 1px solid #4ad8eb;
+    padding: 6px 11px;
+    font-size: 12px;
+    font-weight: bold;
+    box-shadow: 0 0 10px rgba(74, 216, 235, 0.28);
+    touch-action: manipulation;
+  }
+  #btnQuickStarGuide.show { display: inline-block; }
+  @media (max-width: 639px) {
+    #btnQuickStarGuide {
+      left: 8px;
+      bottom: 58px;
+      padding: 5px 9px;
+      font-size: 11px;
+    }
+  }
+  #storySubtitle {
+    position: fixed;
+    left: 50%;
+    bottom: 66px;
+    transform: translateX(-50%);
+    width: min(680px, 92vw);
+    z-index: 24;
+    pointer-events: none;
+    background: rgba(5, 13, 22, 0.88);
+    border: 1px solid #2f8f66;
+    padding: 9px 14px;
+    color: #d4eeff;
+    font: 12px/1.55 Consolas, monospace;
+    opacity: 0;
+    transition: opacity 0.35s ease;
+    box-shadow: 0 0 18px rgba(0, 0, 0, 0.55);
+  }
+  #storySubtitle.show { opacity: 1; }
+  #storySubtitle.final {
+    border-color: #55ffaa;
+    background: rgba(7, 22, 18, 0.92);
+  }
+  #storySubtitle .sub-tag {
+    color: #67f3ff;
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 0.6px;
+    margin-bottom: 3px;
+  }
+  #storySubtitle.final .sub-tag { color: #55ffaa; }
+  @media (max-width: 639px) {
+    #storySubtitle {
+      bottom: 58px;
+      padding: 7px 10px;
+      font-size: 10.5px;
+      line-height: 1.45;
+    }
+    #storySubtitle .sub-tag { font-size: 10px; }
+  }
   .spacer { flex: 1; min-width: 8px; }
-  #simCanvas {
+#simCanvas {
     display: block; width: 100%; height: 100%;
     cursor: crosshair;
+  }
+  @media (max-width: 919px), (max-height: 519px) {
+    #topbar {
+      height: auto;
+      min-height: 36px;
+      padding: calc(4px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) 4px calc(8px + env(safe-area-inset-left));
+      gap: 4px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    #topbar::-webkit-scrollbar { display: none; }
+    .brand { font-size: 11px; margin-right: 4px; flex-shrink: 0; }
+    .btn { padding: 3px 6px; font-size: 11px; flex-shrink: 0; }
+    #btnMouseMode, .spacer { display: none; }
   }
 </style>
 </head>
@@ -58,24 +181,84 @@
   <button class="btn" data-env="MOON">[1:MOON]</button>
   <button class="btn" data-env="MARS">[2:MARS]</button>  <button class="btn" data-env="TITAN">[3:TITAN]</button>
   <button class="btn" data-env="HEAVY">[4:HEAVY]</button>
- <div class="spacer"></div>
-  <button class="btn" data-auto="PAD_A">[AUTO:A]</button>
-  <button class="btn" data-auto="PAD_B">[AUTO:B]</button>
-  <button class="btn" data-auto="SHIP">[AUTO:SHIP]</button>
-  <button class="btn" data-auto="LOOP">[LOOP]</button>
-  <button class="btn" id="btnFault">[INJECT FAULT]</button>
-  <button class="btn" id="btnMouseMode">[MOUSE: VIRTUAL]</button>
+<div class="spacer"></div>
+<button class="btn active" id="btnAssist">[ASSIST: ON]</button>
+ <button class="btn" id="btnAutoCycle">[AUTO: OFF]</button>
+  <button class="btn" id="btnLoop">[LOOP: OFF]</button>
+  <button class="btn active" id="btnStarMode">[STAR: ON]</button>
+  <button class="btn" id="btnScenario">[CASE: OFF]</button>
+  <button class="btn" id="btnScenarioLog">[LOG (L)]</button>
+  <button class="btn emerg" id="btnEmerg">[EMERG (E)]</button>
+<button class="btn" id="btnFault">[INJECT FAULT]</button>
+  <button class="btn" id="btnMouseMode">[MOUSE: REL]</button>
   <button class="btn" id="btnReset">[RETRY (R)]</button>
 </div>
 
 <canvas id="simCanvas"></canvas>
+<button class="btn" id="btnQuickStarGuide" type="button">[SET STAR: GUIDE]</button>
+<div id="storySubtitle">
+  <div class="sub-tag" id="storySubTag"></div>
+  <div class="sub-text" id="storySubText"></div>
+</div>
 
-<script>
-(() => {
+<div id="scenarioModal">  <div class="sc-card">
+    <div class="sc-head">
+      <div class="sc-title" id="scModalTitle">MISSION ARCHIVE</div>
+      <button class="btn" id="btnCloseScModal">[CLOSE]</button>
+    </div>
+    <div id="scModalBody"></div>
+  </div>
+</div>
+
+<!-- 外部シナリオファイル（新しいストーリーを追加する場合はここに1行足す） -->
+<script src="./scenarios/case01.js"></script>
+<script src="./scenarios/case02.js"></script>
+<script src="./scenarios/case03.js"></script>
+
+<script>(() => {
   "use strict";
 
-  const canvas = document.getElementById("simCanvas");
+const canvas = document.getElementById("simCanvas");
   const ctx = canvas.getContext("2d");
+  const topbarEl = document.getElementById("topbar");
+
+  const VIEW_CFG = {
+    maxDpr: 2.5,
+    mobileMaxW: 920,
+    mobileMaxH: 520,
+    fallbackTopbarH: 48,
+    desktopZoomBase: 720,
+    mobileZoomMinScale: 0.72,
+    minZoomBase: 3.2,
+    maxZoomBase: 18.5
+  };
+
+  const MOBILE_HUD_CFG = {
+    narrowW: 440,
+    marginX: 6,
+    stripTopGap: 4,
+    stripH: 46,
+    padX: 7,
+    fuelColNarrow: 86,
+    fuelColWide: 112,
+    shipRelRange: 40,
+    shipRelSafeSpd: 4.5,
+    autoBtnW: 132,
+    autoBtnH: 28,
+    autoBtnMargin: 10
+  };
+
+  let viewW = window.innerWidth;
+  let viewH = window.innerHeight;
+  let viewDpr = 1;
+
+  function isMobileHud() {
+    return viewW < VIEW_CFG.mobileMaxW || viewH < VIEW_CFG.mobileMaxH;
+  }
+
+  function getTopbarHeight() {
+    return topbarEl ? Math.ceil(topbarEl.getBoundingClientRect().height) : VIEW_CFG.fallbackTopbarH;
+  }
 
  // 惑星環境プリセット定義（物理条件＝難易度）
   const ENVS = {
@@ -228,28 +411,449 @@ if (pod.gearDeploy > 0.35) {
     return pts;
   }
 
-  // 地形・パッド・機体・破片・エフェクト状態
- let terrain = [];
-  let pads = [];
-  let pod = null;
-  let ship = null;
-  let debris = [];
-  let sparks = [];
-  let windNow = 0;
-  let simTime = 0;
-  let autoMode = "OFF"; // "OFF" | "PAD_A" | "PAD_B" | "SHIP" | "LOOP"
-const LOOP_CFG = {
+// 世界設定ビジュアル定数（J2000天球投影・大気減光・地質別3層パララックス）
+ const SKY_CFG = {
+    modes: ["ON", "GUIDE", "OFF"],
+    focalScale: 0.39,
+    minFocalPx: 340,
+    maxFocalPx: 680,
+    skyCenterRatioY: 0.38,
+    skyRollDeg: 180,
+    panAzDegPerM: 0.025,
+    panAltDegPerM: 0.015,
+    minHorizonSin: -0.15,
+    bgStarCount: 520,
+    vacuumBgStarCount: 1450,
+    noAtmoAirMax: 0.001,
+    bgStarSeed: 19970704,
+    guideLineColor: "rgba(110, 198, 235, 0.26)",
+    guideLabelColor: "rgba(130, 212, 245, 0.46)",
+    guideMinAlpha: 0.14
+  };
+
+  // 母艦の不透明マスク配色（背後の星空・グリッド透過を防止）
+ const SHIP_VISUAL_CFG = {
+    hullFill: "#070f18",
+    bayFill: "#03070d",
+    panelFill: "#0a1624",
+    panelTopY: -0.85,
+    panelBotY: -0.15
+  };
+
+  // 着陸ポッドの不透明マスク配色・ポリゴン定義（背後の星空・地形ワイヤー透過を防止）
+  const POD_VISUAL_CFG = {
+    fills: {
+      hull: "#08121c",
+      window: "#0e2235",
+      nozzle: "#16110d",
+      rcsL: "#14110e",
+      rcsR: "#14110e"
+    },
+    polys: {
+      hull: [[-1.0, -1.7], [1.0, -1.7], [1.55, -0.5], [1.25, 0.9], [-1.25, 0.9], [-1.55, -0.5]],
+      window: [[-0.75, -1.1], [0.75, -1.1], [0.95, -0.4], [-0.95, -0.4]],
+      nozzle: [[-0.55, 0.9], [0.55, 0.9], [0.88, 1.85], [-0.88, 1.85]],
+      rcsL: [[-1.55, -0.65], [-1.9, -0.65], [-1.9, -0.35], [-1.55, -0.35]],
+      rcsR: [[1.55, -0.65], [1.9, -0.65], [1.9, -0.35], [1.55, -0.35]]
+    }
+  };
+
+  const PARALLAX_CFG = {
+    minX: -960,
+    maxX: 960,
+    step: 16,
+    baseGround: 145,
+    farParallaxX: 0.22,
+    midParallaxX: 0.50,
+    farLiftFactor: 0.45,
+    midLiftFactor: 0.24,
+    maxLiftPx: 88
+  };
+
+  const WORLD_VISUALS = {
+    TRAIN: {
+      latDeg: 45,
+      lstHours: 6.1,
+      centerAzDeg: 180,
+      centerAltDeg: 33,
+      starBaseVis: 1.0,
+      hazeMaxAlt: 0,
+      hazeStrength: 0,
+      twinkle: 0.0,
+      hazeColor: "rgba(92, 225, 230, 0.04)",
+      terrainStyle: "crater_soft",
+      farFill: "#071018",
+      farLine: "rgba(92, 225, 230, 0.20)",
+      farAmp: 20,
+      farBaseOffset: -22,
+      midFill: "#050c13",
+      midLine: "rgba(92, 225, 230, 0.38)",
+      midAmp: 13,
+      midBaseOffset: -9,
+      foreFill: "#03070b"
+    },
+    MOON: {
+      latDeg: 46,
+      lstHours: 6.4,
+      centerAzDeg: 180,
+      centerAltDeg: 33,
+      starBaseVis: 1.0,
+      hazeMaxAlt: 0,
+      hazeStrength: 0,
+      twinkle: 0.0,
+      hazeColor: "rgba(77, 166, 219, 0.03)",
+      terrainStyle: "crater",
+      farFill: "#090f17",
+      farLine: "rgba(77, 166, 219, 0.22)",
+      farAmp: 32,
+      farBaseOffset: -28,
+      midFill: "#060b11",
+      midLine: "rgba(77, 166, 219, 0.40)",
+      midAmp: 20,
+      midBaseOffset: -11,
+      foreFill: "#04070b"
+    },
+    MARS: {
+      latDeg: 35,
+      lstHours: 19.6,
+      centerAzDeg: 0,
+      centerAltDeg: 30,
+      starBaseVis: 0.86,
+      hazeMaxAlt: 125,
+      hazeStrength: 0.56,
+      twinkle: 0.18,
+      hazeColor: "rgba(224, 133, 88, 0.22)",
+      terrainStyle: "mesa",
+      farFill: "#1a0f0c",
+      farLine: "rgba(224, 133, 88, 0.24)",
+      farAmp: 36,
+      farBaseOffset: -30,
+      midFill: "#140b09",
+      midLine: "rgba(224, 133, 88, 0.42)",
+      midAmp: 22,
+      midBaseOffset: -12,
+      foreFill: "#0c0605"
+    },
+   TITAN: {
+      latDeg: 38,
+      lstHours: 16.8,
+      centerAzDeg: 138,
+      centerAltDeg: 33,
+      starBaseVis: 0.44,
+      hazeMaxAlt: 195,
+      hazeStrength: 0.96,
+      twinkle: 0.26,
+      hazeColor: "rgba(214, 184, 90, 0.30)",
+      terrainStyle: "ice_dune",
+      farFill: "#17170d",
+      farLine: "rgba(214, 184, 90, 0.18)",
+      farAmp: 24,
+      farBaseOffset: -24,
+      midFill: "#11120a",
+      midLine: "rgba(214, 184, 90, 0.34)",
+      midAmp: 15,
+      midBaseOffset: -10,
+      foreFill: "#090a06"
+    },
+    HEAVY: {
+      latDeg: 50,
+      lstHours: 11.2,
+      centerAzDeg: 180,
+      centerAltDeg: 33,
+      starBaseVis: 0.90,
+      hazeMaxAlt: 135,
+      hazeStrength: 0.48,
+      twinkle: 0.46,
+      hazeColor: "rgba(197, 123, 255, 0.18)",
+      terrainStyle: "spike",
+      farFill: "#140c1f",
+      farLine: "rgba(197, 123, 255, 0.24)",
+      farAmp: 42,
+      farBaseOffset: -34,
+      midFill: "#0e0816",
+      midLine: "rgba(197, 123, 255, 0.44)",
+      midAmp: 26,
+      midBaseOffset: -13,
+      foreFill: "#07040c"
+    }
+  };
+
+  // 実在星座カタログ（J2000赤経[h], 赤緯[deg], 視等級, スペクトル色温度）
+  const RAW_CONSTELLATIONS = [
+    {
+      code: "ORI",
+      stars: [
+        [5.919, 7.407, 0.50, "#ffb894"],
+        [5.242, -8.202, 0.13, "#bcdbff"],
+        [5.419, 6.350, 1.64, "#cde4ff"],
+        [5.533, -0.299, 2.23, "#d4e8ff"],
+        [5.603, -1.202, 1.69, "#d4e8ff"],
+        [5.679, -1.943, 1.77, "#d4e8ff"],
+        [5.796, -9.670, 2.09, "#d4e8ff"],
+        [5.586, 9.934, 3.39, "#d4e8ff"]
+      ],
+      lines: [[0, 7], [7, 2], [0, 2], [0, 5], [2, 3], [3, 4], [4, 5], [5, 6], [3, 1], [6, 1]]
+    },
+    {
+      code: "CMA",
+      stars: [
+        [6.752, -16.716, -1.46, "#d8ecff"],
+        [6.378, -17.956, 1.98, "#cde4ff"],
+        [7.063, -15.633, 4.11, "#d4e8ff"],
+        [7.140, -26.393, 1.83, "#fff1c4"],
+        [6.977, -28.972, 1.50, "#cde4ff"],
+        [7.402, -29.303, 2.45, "#d4e8ff"]
+      ],
+      lines: [[1, 0], [0, 2], [0, 3], [3, 4], [3, 5]]
+    },
+    {
+      code: "TAU",
+      stars: [
+        [4.599, 16.509, 0.85, "#ffbe8c"],
+        [5.438, 28.607, 1.65, "#d6e9ff"],
+        [5.627, 21.143, 3.00, "#d6e9ff"],
+        [4.477, 19.180, 3.53, "#ffe6b8"],
+        [4.330, 15.628, 3.65, "#ffe6b8"],
+        [3.791, 24.105, 2.87, "#b8dcff"],
+        [3.819, 24.053, 3.63, "#b8dcff"],
+        [3.748, 24.113, 3.70, "#b8dcff"]
+      ],
+      lines: [[1, 3], [3, 4], [4, 0], [0, 2]]
+    },
+    {
+      code: "GEM",
+      stars: [
+        [7.577, 31.888, 1.58, "#e6f2ff"],
+        [7.755, 28.026, 1.14, "#ffd89b"],
+        [6.629, 16.399, 1.93, "#e8f2ff"],
+        [7.335, 21.982, 3.53, "#fff4d4"],
+        [6.732, 25.131, 3.06, "#ffd89b"],
+        [6.383, 22.514, 2.87, "#ffbfa0"]
+      ],
+      lines: [[0, 1], [0, 4], [4, 5], [1, 3], [3, 2]]
+    },
+    {
+      code: "AUR",
+      stars: [
+        [5.278, 45.998, 0.08, "#fff0b8"],
+        [5.992, 44.947, 1.90, "#e6f2ff"],
+        [5.995, 37.213, 2.62, "#e6f2ff"],
+        [4.950, 33.166, 2.69, "#ffc994"],
+        [5.438, 28.607, 1.65, "#d6e9ff"]
+      ],
+      lines: [[0, 1], [1, 2], [2, 4], [4, 3], [3, 0]]
+    },
+    {
+      code: "CMI",
+      stars: [
+        [7.655, 5.225, 0.34, "#fff5d6"],
+        [7.452, 8.289, 2.89, "#d4e8ff"]
+      ],
+      lines: [[0, 1]]
+    },
+    {
+      code: "LEO",
+      stars: [
+        [10.139, 11.967, 1.35, "#d4e8ff"],
+        [10.122, 16.763, 3.52, "#e6f0ff"],
+        [10.333, 19.841, 2.01, "#ffd89b"],
+        [10.278, 23.417, 3.44, "#fff2d6"],
+        [9.879, 26.007, 3.88, "#ffd89b"],
+        [11.235, 20.524, 2.56, "#eaf2ff"],
+        [11.237, 15.429, 3.33, "#eaf2ff"],
+        [11.818, 14.572, 2.14, "#eaf2ff"]
+      ],
+      lines: [[0, 1], [1, 2], [2, 3], [3, 4], [2, 5], [5, 7], [7, 6], [6, 0], [5, 6]]
+    },
+    {
+      code: "UMA",
+      stars: [
+        [11.062, 61.751, 1.79, "#ffe2b0"],
+        [11.031, 56.382, 2.37, "#e8f2ff"],
+        [11.897, 53.695, 2.44, "#e8f2ff"],
+        [12.257, 57.033, 3.31, "#e8f2ff"],
+        [12.900, 55.960, 1.77, "#e8f2ff"],
+        [13.399, 54.925, 2.27, "#e8f2ff"],
+        [13.792, 49.313, 1.86, "#cde4ff"]
+      ],
+      lines: [[0, 1], [1, 2], [2, 3], [3, 0], [3, 4], [4, 5], [5, 6]]
+    },
+    {
+      code: "BOO",
+      stars: [
+        [14.261, 19.182, -0.05, "#ffc288"],
+        [14.750, 27.074, 2.37, "#ffd89b"],
+        [14.535, 38.308, 3.03, "#eaf2ff"],
+        [15.032, 40.391, 3.50, "#ffe6b8"],
+        [13.911, 18.398, 2.68, "#fff1c4"]
+      ],
+      lines: [[4, 0], [0, 1], [1, 3], [3, 2], [2, 0]]
+    },
+    {
+      code: "CAS",
+      stars: [
+        [0.153, 59.150, 2.27, "#fff4d4"],
+        [0.675, 56.537, 2.23, "#ffcf96"],
+        [0.945, 60.717, 2.47, "#cfe6ff"],
+        [1.430, 60.235, 2.68, "#e8f2ff"],
+        [1.906, 63.670, 3.37, "#cfe6ff"]
+      ],
+      lines: [[0, 1], [1, 2], [2, 3], [3, 4]]
+    },
+    {
+      code: "UMI",
+      stars: [
+        [2.530, 89.264, 1.98, "#fff4d0"],
+        [14.845, 74.156, 2.08, "#ffc88c"],
+        [15.345, 71.834, 3.05, "#e8f2ff"]
+      ],
+      lines: [[0, 1], [1, 2]]
+    },
+    {
+      code: "CYG",
+      stars: [
+        [20.690, 45.280, 1.25, "#e6f1ff"],
+        [20.370, 40.257, 2.20, "#fff2cc"],
+        [19.512, 27.960, 3.08, "#ffd996"],
+        [20.770, 33.970, 2.46, "#ffd8a0"],
+        [19.750, 45.131, 2.87, "#e0eeff"]
+      ],
+      lines: [[0, 1], [1, 2], [3, 1], [1, 4]]
+    },
+    {
+      code: "LYR",
+      stars: [
+        [18.616, 38.784, 0.03, "#d6ebff"],
+        [18.835, 33.363, 3.52, "#dceeff"],
+        [18.982, 32.690, 3.24, "#dceeff"],
+        [18.908, 36.899, 4.22, "#ffbfa0"],
+        [18.746, 37.605, 4.34, "#e6f2ff"]
+      ],
+      lines: [[0, 4], [4, 3], [3, 2], [2, 1], [1, 4]]
+    },
+    {
+      code: "AQL",
+      stars: [
+        [19.846, 8.868, 0.77, "#edf5ff"],
+        [19.771, 10.613, 2.72, "#ffc994"],
+        [19.922, 6.407, 3.71, "#ffe6b8"],
+        [19.090, 13.863, 2.99, "#e6f2ff"],
+        [20.188, -0.821, 3.23, "#e6f2ff"]
+      ],
+      lines: [[3, 1], [1, 0], [0, 2], [2, 4]]
+    },
+    {
+      code: "SCO",
+      stars: [
+        [16.091, -19.805, 2.62, "#d4e8ff"],
+        [16.006, -22.622, 2.32, "#d4e8ff"],
+        [15.981, -26.114, 2.89, "#d4e8ff"],
+        [16.490, -26.432, 0.96, "#ff9b70"],
+        [16.598, -28.216, 2.82, "#d4e8ff"],
+        [16.836, -34.293, 2.29, "#ffcf96"],
+        [17.622, -42.998, 1.87, "#fff0c4"],
+        [17.560, -37.104, 1.63, "#cfe6ff"]
+      ],
+      lines: [[0, 1], [1, 2], [1, 3], [3, 4], [4, 5], [5, 6], [6, 7]]
+    }
+  ];
+
+  // 毎フレームの三角関数負荷を抑えるため赤経・赤緯を事前変換
+  const CONSTELLATIONS = RAW_CONSTELLATIONS.map((c) => ({
+    code: c.code,
+    lines: c.lines,
+    stars: c.stars.map((st) => {
+      const raRad = st[0] * (Math.PI / 12);
+      const decRad = st[1] * (Math.PI / 180);
+      return {
+        raRad,
+        sinDec: Math.sin(decRad),
+        cosDec: Math.cos(decRad),
+        mag: st[2],
+        color: st[3]
+      };
+    })
+  }));
+
+  // 天球上に一様分布する微光背景星を事前生成（星座と同じ天球投影で連動）
+  const BG_STARS = (() => {
+    let seed = SKY_CFG.bgStarSeed;
+    const rand = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    const palette = ["#d8ecff", "#eef5ff", "#fff1d0", "#ffd7b8"];
+  const list = [];
+    const totalCount = Math.max(SKY_CFG.bgStarCount, SKY_CFG.vacuumBgStarCount);
+    for (let i = 0; i < totalCount; i++) {
+      const isVacuumExtra = i >= SKY_CFG.bgStarCount;
+      const sinDec = -0.75 + rand() * 1.75;
+      list.push({
+        raRad: rand() * Math.PI * 2,
+        sinDec,
+        cosDec: Math.sqrt(Math.max(0, 1 - sinDec * sinDec)),
+        mag: isVacuumExtra ? (3.5 + rand() * 2.1) : (2.8 + rand() * 2.1),
+        color: palette[Math.floor(rand() * palette.length)],
+        phase: rand() * Math.PI * 2
+      });
+    }
+    return list;
+  })();
+
+// 自動操縦・ループ・通信の設定定数
+const AUTO_CFG = {
+    modes: ["OFF", "PAD_A", "PAD_B", "SHIP"],
+    loopMode: "LOOP",
+    labels: {
+      OFF: "[AUTO: OFF]",
+      PAD_A: "[AUTO: PAD-A]",
+      PAD_B: "[AUTO: PAD-B]",
+      SHIP: "[AUTO: SHIP]"
+    },
+    loopLabels: {
+      ON: "[LOOP: ON]",
+      OFF: "[LOOP: OFF]"
+    },
+    initialLoopPhase: "GO_PAD_A"
+  };
+  const LOOP_STORY_CFG = {
+    clueDisplaySec: 7.5,
+    finalDisplaySec: 11.5,
+    minLaunchFuelRatio: 0.85,
+    climbOvershootM: 8.0,
+    guideAutoMarginAlt: 15.0,
+    climbMinVy: 1.8,
+    climbMaxVy: 8.2,
+    climbAltGain: 0.35,
+    climbMaxVx: 4.5,
+    bayFinalMinHoldSec: 1.2
+  };
+
+  const LOOP_CFG = {
     dockWaitSec: 3.0,
+    startStowTimer: 1.8,
+    manualRetryTimer: 1.8,
+    respawnWaitSec: 6.0,
+    respawnStowTimer: 1.5,
     probeRange: 28,
     probeRate: 3.0
   };
-  let loopPhase = "GO_PAD";
-  let loopTimer = 0;
-  let loopRotatePending = false;
-  let respawnTimer = 0;
-  let fault = { type: null, timer: 0, msg: "", dir: 1 };
-  let comm = { queue: [], active: null, timer: 0 };
-  let commFlags = { padAppr: false, shipAppr: false };
+
+  const AUTO_LAND_CFG = {
+    maxTiltRad: 0.31,
+    vxAngleGain: 0.045,
+    rcsP: 2.6,
+    rcsD: 1.1,
+    minVy: 1.2,
+    maxVy: 6.5,
+    altVyGain: 0.14,
+    vyThrGain: 0.16,
+    minCosTilt: 0.35,
+    touchAltThr: 0.5,
+    touchMaxVy: 1.2,
+    touchMaxVx: 1.6,
+    overrideThrottle: 0.85
+  };
 
   const COMM_SCRIPTS = {
     SEP: [
@@ -267,12 +871,586 @@ const LOOP_CFG = {
     ]
   };
 
-  function triggerComm(key) {
+  // シミュレーション実行時の状態変数
+  let starModeIdx = 0; // 0: "ON", 1: "GUIDE", 2: "OFF"
+  let terrain = [];
+  let bgTerrainFar = [];
+  let bgTerrainMid = [];
+  let pads = [];
+  let pod = null;
+  let ship = null;
+  let debris = [];
+  let sparks = [];
+  let windNow = 0;
+  let simTime = 0;
+
+  let autoMode = AUTO_CFG.modes[0];
+  let loopPhase = AUTO_CFG.initialLoopPhase;
+  let loopTimer = 0;
+  let loopRotatePending = false;
+  let respawnTimer = 0;
+  let fault = { type: null, timer: 0, msg: "", dir: 1 };
+  let comm = { queue: [], active: null, timer: 0 };
+  let commFlags = { padAppr: false, shipAppr: false };
+ function triggerComm(key) {
     const seq = COMM_SCRIPTS[key];
     if (!seq) return;
     comm.queue = seq.map((item) => ({ ...item }));
     comm.active = comm.queue.shift();
     comm.timer = comm.active.dur;
+  }
+
+  function triggerDirectComm(from, text, dur = 2.6) {
+    comm.queue = [];
+    comm.active = { from, text, dur };
+    comm.timer = dur;
+  }
+
+  // 全天体共通の操縦支援パラメータ（フライ・バイ・ワイヤ）
+  const ASSIST_CFG = {
+    throttleExp: 1.65,
+    maxTiltRad: 0.48,
+    angleP: 3.1,
+    omegaD: 1.55,
+    inputDeadzone: 0.04,
+    groundHoldRad: 0.22
+  };
+
+ // 0:TRAIN 5段階フライトドリル設定（将来のシナリオ章立ての基盤）
+  const TRAIN_CFG = {
+    zoneIdx: 37,
+    zoneSegs: 3,
+    padMargin: 1.2,
+    autoRetrySec: 2.2,
+    dockShipSpd: 1.8,
+    shipPatrolBound: 110,
+    refuelRate: 95,
+    padRepairRate: 0.65,
+    tipOverRad: 0.75,
+    tipOverMaxSpd: 1.0,
+    tipOverAltMax: 1.8,
+    softImpactMax: 1.0,
+    goodImpactMax: 1.6
+  };
+
+  const TRAIN_STEPS = [
+    {
+      id: "HOP",
+      title: "1/5 VERTICAL HOP",
+      brief: "LIFT ABOVE 4M -> LAND PAD-A",
+      tiltLock: true,
+      minAlt: 4.0,
+      target: "PAD_A",
+      commStart: "[FLIGHT DIR] STEP 1: THROTTLE UP TO 4M, THEN LAND ON PAD-A"
+    },
+    {
+      id: "HOVER",
+      title: "2/5 HOVER CHECK",
+      brief: "HOLD 6-12M FOR 2.5S -> LAND PAD-A",
+      tiltLock: true,
+      bandMin: 6.0,
+      bandMax: 12.0,
+      holdSec: 2.5,
+      target: "PAD_A",
+      commStart: "[FLIGHT DIR] STEP 2: HOLD 6-12M BAND FOR 2.5S, THEN LAND"
+    },
+    {
+      id: "SLIDE",
+      title: "3/5 SHORT SLIDE",
+      brief: "TILT RIGHT -> LAND DRILL-ZONE",
+      tiltLock: false,
+      target: "DRILL_ZONE",
+      commStart: "[FLIGHT DIR] STEP 3: ATTITUDE UNLOCKED. FLY TO DRILL-ZONE"
+    },
+    {
+      id: "PAD_B",
+      title: "4/5 PAD-B HOP",
+      brief: "FLY EAST -> LAND PAD-B (NARROW)",
+      tiltLock: false,
+      target: "PAD_B",
+      commStart: "[FLIGHT DIR] STEP 4: PROCEED TO PAD-B AND TOUCH DOWN"
+    },
+    {
+      id: "DOCK",
+      title: "5/5 ORBITAL DOCKING",
+      brief: "CLIMB TO MOTHERSHIP -> SOFT CAPTURE",
+      tiltLock: false,
+      target: "SHIP",
+      commStart: "[FLIGHT DIR] STEP 5: RENDEZVOUS WITH MOTHERSHIP OVERHEAD"
+    }
+  ];
+
+  let assistEnabled = true;
+  let trainZone = null;
+const trainState = {
+    step: 0,
+    completed: false,
+    peakAlt: 0,
+    hoverTimer: 0,
+    retryTimer: 0,
+    wasLanded: true,
+    lastGrade: ""
+  };
+
+// 外部シナリオエンジン（window.PODSIM_SCENARIOS から複数話数を自動ロード）
+  const SCENARIO_LIST = Array.isArray(window.PODSIM_SCENARIOS) ? window.PODSIM_SCENARIOS : [];
+const SCENARIO_CFG = {
+    defaultPadMargin: 1.2,
+    defaultHoldSec: 3.0,
+    defaultMinAlt: 80,
+    guideModeName: "GUIDE",
+    scanLineMinY: 56,
+    scanLineBottomMargin: 14,
+    scanLineDash: [6, 5],
+    scanLineColor: "rgba(103, 243, 255, 0.45)",
+    scanLineOkColor: "rgba(85, 255, 170, 0.70)",
+    boxMaxWDesktop: 348,
+    boxMaxWMobile: 252,
+    boxHDesktop: 52,
+    boxHMobile: 42,
+    quickBtnExtraHDesktop: 34,
+    quickBtnExtraHMobile: 30
+  };
+ const STORY_LOOP_CFG = {
+    caseReportWaitSec: 8.5,
+    clueBannerSec: 7.0,
+    minFuelRatioBeforeClimb: 0.85,
+    minFuelRatioBeforeTakeoff: 0.55,
+    scanAltMarginM: 8.0,
+    scanGuidePreAltM: 18.0,
+    scanClimbMaxVy: 6.5,
+    scanClimbGain: 0.25,
+    scanHoldRcsP: 2.6,
+    scanHoldRcsD: 1.2,
+    faultInjectAltM: 1.8,
+    bannerMaxWDesktop: 440,
+    bannerMaxWMobile: 268,
+    bannerLineH: 14,
+    bannerPad: 8
+  };
+
+  const scenarioState = {
+    activeIdx: SCENARIO_LIST.length > 0 ? 0 : -1, // -1 = OFF
+    progressById: {},
+    quickStarVisible: false,
+    loopModalOpened: false,
+    loopBannerText: "",
+    loopBannerTimer: 0
+  };
+
+  function resetScenarioEpisode(sc) {
+    if (!sc) return;
+    delete scenarioState.progressById[sc.id];
+    getScenarioProgress(sc);
+  }
+
+  function getLoopStoryNode(sc, prog) {
+    if (!sc || !prog) return { onEnvNode: null, anyOpenNode: null };
+    let onEnvNode = null;
+    let anyOpenNode = null;
+    for (let i = 0; i < sc.nodes.length; i++) {
+      const n = sc.nodes[i];
+      if (prog.cleared[n.id] || !isScenarioNodeUnlocked(n, prog)) continue;
+      if (!anyOpenNode) anyOpenNode = n;
+      if (!onEnvNode && n.env === currentEnvKey) onEnvNode = n;
+    }
+    return { onEnvNode, anyOpenNode };
+  }
+
+  function setQuickStarButtonVisible(visible) {
+    const next = Boolean(visible);
+    if (scenarioState.quickStarVisible === next) return;
+    scenarioState.quickStarVisible = next;
+    const el = document.getElementById("btnQuickStarGuide");
+    if (el) el.classList.toggle("show", next);
+  }
+
+  const storySubtitle = { timer: 0, isFinal: false };
+
+  function showStorySubtitle(tag, text, durSec, isFinal) {
+    const box = document.getElementById("storySubtitle");
+    const tagEl = document.getElementById("storySubTag");
+    const textEl = document.getElementById("storySubText");
+    if (!box || !tagEl || !textEl || !text) return;
+    tagEl.textContent = tag || "ARCHIVE LOG";
+    textEl.textContent = text;
+    box.classList.toggle("final", Boolean(isFinal));
+    box.classList.add("show");
+    storySubtitle.timer = durSec || LOOP_STORY_CFG.clueDisplaySec;
+    storySubtitle.isFinal = Boolean(isFinal);
+  }
+
+  function hideStorySubtitle() {
+    const box = document.getElementById("storySubtitle");
+    if (box) box.classList.remove("show", "final");
+    storySubtitle.timer = 0;
+    storySubtitle.isFinal = false;
+  }
+
+  function updateStorySubtitle(dt) {
+    if (storySubtitle.timer <= 0) return;
+    if (autoMode !== "LOOP") {
+      hideStorySubtitle();
+      return;
+    }
+    storySubtitle.timer -= dt;
+    if (storySubtitle.timer <= 0) {
+      hideStorySubtitle();
+    }
+  }
+
+  function syncEnvButtons() {
+    const btns = document.querySelectorAll("#topbar [data-env]");
+    for (let i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle("active", btns[i].getAttribute("data-env") === currentEnvKey);
+    }
+  }
+
+  function getNextStoryLoopNode() {
+    const sc = getActiveScenario();
+    const prog = getScenarioProgress(sc);
+    if (!sc || !prog || prog.solved) return null;
+    const localNode = sc.nodes.find((n) => n.env === currentEnvKey && !prog.cleared[n.id] && isScenarioNodeUnlocked(n, prog));
+    if (localNode) return localNode;
+    return sc.nodes.find((n) => !prog.cleared[n.id] && isScenarioNodeUnlocked(n, prog)) || null;
+  }
+
+  function advanceStoryLoopCase() {
+    if (SCENARIO_LIST.length === 0) return null;
+    scenarioState.activeIdx = (scenarioState.activeIdx + 1) % SCENARIO_LIST.length;
+    const nextSc = getActiveScenario();
+    if (nextSc) {
+      delete scenarioState.progressById[nextSc.id];
+    }
+    updateScenarioButton();
+    renderScenarioModal();
+    return nextSc;
+  }
+
+  function getActiveScenario() {
+    if (scenarioState.activeIdx < 0 || scenarioState.activeIdx >= SCENARIO_LIST.length) return null;
+    return SCENARIO_LIST[scenarioState.activeIdx];
+  }
+
+  function getScenarioProgress(sc) {
+    if (!sc) return null;
+    if (!scenarioState.progressById[sc.id]) {
+      scenarioState.progressById[sc.id] = {
+        cleared: {},
+        phase1: {},
+        holdTimers: {},
+        visitedPads: {},
+        multiSteps: {},
+        solved: false,
+        lastEnterKey: ""
+      };
+    }
+    return scenarioState.progressById[sc.id];
+  }
+
+  function isScenarioNodeUnlocked(node, prog) {
+    if (!node || !Array.isArray(node.requires) || node.requires.length === 0) return true;
+    const p = prog || getScenarioProgress(getActiveScenario());
+    if (!p) return false;
+    for (let i = 0; i < node.requires.length; i++) {
+      if (!p.cleared[node.requires[i]]) return false;
+    }
+    return true;
+  }
+
+  function isScenarioPadLanded(padIndex) {
+    if (!pod || pod.status !== "LANDED" || pod.dockState !== "FREE") return false;
+    const m = typeof TRAIN_CFG !== "undefined" ? TRAIN_CFG.padMargin : SCENARIO_CFG.defaultPadMargin;
+    if (padIndex === -1 || padIndex === undefined) {
+      return pads.some((pad) => pod.x >= pad.x1 + m && pod.x <= pad.x2 - m);
+    }
+    const pad = pads[padIndex];
+    if (!pad) return false;
+    return pod.x >= pad.x1 + m && pod.x <= pad.x2 - m;
+  }
+
+  function announceActiveScenario() {
+    const sc = getActiveScenario();
+    const prog = getScenarioProgress(sc);
+    if (sc && prog && !prog.solved && sc.introComm && typeof triggerDirectComm === "function") {
+      triggerDirectComm("SHIP", sc.introComm, 3.6);
+    }
+    renderScenarioModal();
+  }
+
+  function notifyScenarioEnvEnter() {
+    const sc = getActiveScenario();
+    const prog = getScenarioProgress(sc);
+    if (!sc || !prog || prog.solved || currentEnvKey === "TRAIN") return;
+    for (let i = 0; i < sc.nodes.length; i++) {
+      const node = sc.nodes[i];
+      if (node.env === currentEnvKey && !prog.cleared[node.id] && isScenarioNodeUnlocked(node, prog)) {
+        const key = `${sc.id}:${node.id}`;
+        if (prog.lastEnterKey !== key && node.commOnEnter && typeof triggerDirectComm === "function") {
+          prog.lastEnterKey = key;
+          triggerDirectComm("SHIP", node.commOnEnter, 3.4);
+        }
+        return;
+      }
+    }
+  }
+
+function updateScenario(dt) {
+    if (scenarioState.loopBannerTimer > 0) {
+      scenarioState.loopBannerTimer = Math.max(0, scenarioState.loopBannerTimer - dt);
+    }
+    if (autoMode !== "LOOP" && scenarioState.loopModalOpened) {
+      scenarioState.loopModalOpened = false;
+      toggleScenarioModal(false);
+    }
+    const sc = getActiveScenario();
+    const prog = getScenarioProgress(sc);
+    if (!sc || !prog || prog.solved || (autoMode !== "OFF" && autoMode !== "LOOP") || !pod) return;
+    for (let i = 0; i < sc.nodes.length; i++) {
+      const node = sc.nodes[i];
+      if (node.env !== currentEnvKey) continue;
+      if (prog.cleared[node.id] || !isScenarioNodeUnlocked(node, prog)) continue;
+
+      const tr = node.trigger || {};
+      let nodeCleared = false;
+
+      if (tr.type === "LAND_PAD") {
+        if (isScenarioPadLanded(tr.padIndex)) nodeCleared = true;
+      } else if (tr.type === "HOLD_PAD") {
+        const targetSec = tr.holdSec || SCENARIO_CFG.defaultHoldSec;
+        if (isScenarioPadLanded(tr.padIndex)) {
+          prog.holdTimers[node.id] = (prog.holdTimers[node.id] || 0) + dt;
+          if (prog.holdTimers[node.id] >= targetSec) nodeCleared = true;
+        } else {
+          prog.holdTimers[node.id] = 0;
+        }
+      } else if (tr.type === "COMPARE_PADS") {
+        if (!prog.visitedPads[node.id]) prog.visitedPads[node.id] = { a: false, b: false };
+        const vp = prog.visitedPads[node.id];
+        if (!vp.a && isScenarioPadLanded(0)) {
+          vp.a = true;
+          if (typeof triggerDirectComm === "function") {
+            triggerDirectComm("POD", "[POD-01] PAD-A SAMPLE STORED. PROCEED TO PAD-B.", 2.6);
+          }
+        }
+        if (!vp.b && isScenarioPadLanded(1)) {
+          vp.b = true;
+          if (typeof triggerDirectComm === "function") {
+            triggerDirectComm("POD", "[POD-01] PAD-B SAMPLE STORED. PROCEED TO PAD-A.", 2.6);
+          }
+        }
+        if (vp.a && vp.b) nodeCleared = true;
+      } else if (tr.type === "LAND_WITH_FAULT") {
+        if (isScenarioPadLanded(tr.padIndex) && fault && fault.type !== null) {
+          nodeCleared = true;
+        }
+      } else if (tr.type === "ALT_STAR_GUIDE") {
+        const starMode = SKY_CFG.modes[starModeIdx];
+        const minAlt = tr.minAlt || SCENARIO_CFG.defaultMinAlt;
+        if (pod.parts.hull && pod.dockState === "FREE" && cam.radarAlt >= minAlt && starMode === "GUIDE") {
+          nodeCleared = true;
+        }
+    } else if (tr.type === "LAND_PAD_THEN_DOCK") {
+        if (!prog.phase1[node.id]) {
+          if (isScenarioPadLanded(tr.padIndex)) {
+            prog.phase1[node.id] = true;
+            if (node.commOnPhase1 && typeof triggerDirectComm === "function") {
+              triggerDirectComm("POD", node.commOnPhase1, 3.4);
+            }
+          }
+        } else if (pod.dockState === "CAPTURED" || pod.dockState === "STOWED") {
+          nodeCleared = true;
+        }
+      } else if (tr.type === "PAD_ASCENT_PAD") {
+        const step = prog.multiSteps[node.id] || 0;
+        const startPad = tr.startPadIndex !== undefined ? tr.startPadIndex : 0;
+        const endPad = tr.endPadIndex !== undefined ? tr.endPadIndex : 1;
+        const minAlt = tr.minAlt || SCENARIO_CFG.defaultMinAlt;
+        if (step === 0) {
+          if (isScenarioPadLanded(startPad)) {
+            prog.multiSteps[node.id] = 1;
+            if (node.commOnStep1 && typeof triggerDirectComm === "function") {
+              triggerDirectComm("POD", node.commOnStep1, 3.8);
+            }
+          }
+        } else if (step === 1) {
+          const starMode = SKY_CFG.modes[starModeIdx];
+          if (pod.parts.hull && pod.dockState === "FREE" && cam.radarAlt >= minAlt && starMode === "GUIDE") {
+            prog.multiSteps[node.id] = 2;
+            if (node.commOnStep2 && typeof triggerDirectComm === "function") {
+              triggerDirectComm("POD", node.commOnStep2, 3.8);
+            }
+          }
+        } else if (step === 2) {
+          if (isScenarioPadLanded(endPad)) nodeCleared = true;
+        }
+      }
+
+   
+  if (nodeCleared) {
+        prog.cleared[node.id] = true;
+        if (autoMode === "LOOP" && node.clueLog) {
+          scenarioState.loopBannerText = node.clueLog;
+          scenarioState.loopBannerTimer = STORY_LOOP_CFG.clueBannerSec;
+        }
+        const allDone = sc.nodes.every((n) => Boolean(prog.cleared[n.id]));
+        if (allDone) {
+          prog.solved = true;
+          if (typeof triggerDirectComm === "function") {
+            triggerDirectComm("SHIP", sc.finalComm || node.commOnClear || "SCENARIO COMPLETE", 4.5);
+          }
+        } else if (node.commOnClear && typeof triggerDirectComm === "function") {
+          triggerDirectComm("POD", node.commOnClear, 3.8);
+        }
+        renderScenarioModal();
+
+
+        break;
+      }
+    }
+  }
+
+function renderScenarioOverlay(w, h) {
+    const sc = getActiveScenario();
+    const prog = getScenarioProgress(sc);
+    if (!sc || !prog || currentEnvKey === "TRAIN" || (autoMode !== "OFF" && autoMode !== "LOOP")) {
+      setQuickStarButtonVisible(false);
+      return;
+    }
+    const compact = w < 640;
+    const boxW = compact ? Math.min(SCENARIO_CFG.boxMaxWMobile, w - 16) : SCENARIO_CFG.boxMaxWDesktop;
+    const boxH = compact ? SCENARIO_CFG.boxHMobile : SCENARIO_CFG.boxHDesktop;
+    const bx = compact ? 8 : 14;
+    const by = h - boxH - (compact ? 10 : 14);
+
+    ctx.fillStyle = "rgba(6, 13, 22, 0.84)";
+    ctx.strokeStyle = prog.solved ? "#55ffaa" : "#2f8f66";
+    ctx.lineWidth = 1;
+    ctx.fillRect(bx, by, boxW, boxH);
+    ctx.strokeRect(bx, by, boxW, boxH);
+
+    ctx.textAlign = "left";
+    ctx.font = compact ? "10px Consolas, monospace" : "11px Consolas, monospace";
+
+    const doneCount = sc.nodes.filter((n) => Boolean(prog.cleared[n.id])).length;
+    if (prog.solved) {
+      setQuickStarButtonVisible(false);
+      ctx.fillStyle = "#55ffaa";
+      ctx.fillText(`${sc.code} SOLVED (${doneCount}/${sc.nodes.length})`, bx + 8, by + 16, boxW - 16);
+      ctx.fillStyle = "#c8e6ff";
+      ctx.fillText("OPEN [LOG] -> READ REPORT / NEXT [CASE]", bx + 8, by + (compact ? 32 : 36), boxW - 16);
+      return;
+    }
+
+    // 現在天体の進行中ノードを優先表示、無ければ解放済み次候補を案内
+    const activeNode = sc.nodes.find((n) => n.env === currentEnvKey && !prog.cleared[n.id] && isScenarioNodeUnlocked(n, prog));
+    let statusLine = "";
+    let scanTargetAlt = null;
+    const starMode = SKY_CFG.modes[starModeIdx];
+    const starPrompt = compact ? "STAR:TAP BTN" : "STAR:KEY[C]/BTN";
+
+    if (activeNode) {
+      const tr = activeNode.trigger || {};
+      if (tr.type === "HOLD_PAD" && (prog.holdTimers[activeNode.id] || 0) > 0) {
+        const targetSec = tr.holdSec || SCENARIO_CFG.defaultHoldSec;
+        statusLine = `SAMPLING... ${prog.holdTimers[activeNode.id].toFixed(1)} / ${targetSec.toFixed(1)}s`;
+      } else if (tr.type === "COMPARE_PADS" && prog.visitedPads[activeNode.id]) {
+        const vp = prog.visitedPads[activeNode.id];
+        statusLine = `PAD-A: ${vp.a ? "OK" : "--"} / PAD-B: ${vp.b ? "OK" : "--"} (COMPARE)`;
+      } else if (tr.type === "ALT_STAR_GUIDE") {
+        const minAlt = tr.minAlt || SCENARIO_CFG.defaultMinAlt;
+        scanTargetAlt = minAlt;
+        const altStr = `ALT ${Math.round(cam.radarAlt)}/${minAlt}m`;
+        const starStr = starMode === SCENARIO_CFG.guideModeName ? "STAR:OK" : starPrompt;
+        statusLine = `${altStr} | ${starStr}`;
+      } else if (tr.type === "PAD_ASCENT_PAD") {
+        const step = prog.multiSteps[activeNode.id] || 0;
+        const minAlt = tr.minAlt || SCENARIO_CFG.defaultMinAlt;
+        if (step === 0) {
+          statusLine = "[1/3] LAND ON PAD-A (CHECK SURFACE HAZE)";
+        } else if (step === 1) {
+          scanTargetAlt = minAlt;
+          const altStr = `ALT ${Math.round(cam.radarAlt)}/${minAlt}m`;
+          const starStr = starMode === SCENARIO_CFG.guideModeName ? "STAR:OK" : starPrompt;
+          statusLine = `[2/3] ${altStr} | ${starStr}`;
+        } else {
+          statusLine = "[3/3] SKY FIXED -> DESCEND TO PAD-B";
+        }
+      } else if (prog.phase1[activeNode.id]) {
+        statusLine = "DATA SECURED -> DOCK MOTHERSHIP";
+      } else {
+        statusLine = activeNode.brief;
+      }
+    } else {
+      const openNodes = sc.nodes.filter((n) => !prog.cleared[n.id] && isScenarioNodeUnlocked(n, prog));
+      const envList = openNodes.map((n) => n.env).join(" / ");
+      statusLine = openNodes.length > 0 ? `OPEN TARGETS: ${envList} (OPEN LOG)` : "CHECK [LOG]";
+    }
+
+  setQuickStarButtonVisible(autoMode === "OFF" && scanTargetAlt !== null && starMode !== SCENARIO_CFG.guideModeName);
+
+    // LOOP自動進行中はクリアした手がかりログを左下枠の直上に自動表示
+    if (autoMode === "LOOP" && scenarioState.loopBannerTimer > 0 && scenarioState.loopBannerText) {
+      const maxBW = compact ? Math.min(STORY_LOOP_CFG.bannerMaxWMobile, w - 16) : Math.min(STORY_LOOP_CFG.bannerMaxWDesktop, w - 28);
+      const innerW = maxBW - STORY_LOOP_CFG.bannerPad * 2;
+      ctx.font = compact ? "10px Consolas, monospace" : "11px Consolas, monospace";
+      const chars = Array.from(scenarioState.loopBannerText);
+      const lines = [];
+      let cur = "";
+      for (let i = 0; i < chars.length; i++) {
+        const test = cur + chars[i];
+        if (ctx.measureText(test).width > innerW && cur.length > 0) {
+          lines.push(cur);
+          cur = chars[i];
+        } else {
+          cur = test;
+        }
+      }
+      if (cur) lines.push(cur);
+      const bh = lines.length * STORY_LOOP_CFG.bannerLineH + STORY_LOOP_CFG.bannerPad * 2;
+      const bTop = by - bh - 6;
+      ctx.fillStyle = "rgba(6, 16, 26, 0.90)";
+      ctx.strokeStyle = "#ffd27d";
+      ctx.lineWidth = 1;
+      ctx.fillRect(bx, bTop, maxBW, bh);
+      ctx.strokeRect(bx, bTop, maxBW, bh);
+      ctx.fillStyle = "#ffd27d";
+      ctx.textAlign = "left";
+      for (let i = 0; i < lines.length; i++) {
+        ctx.fillText(lines[i], bx + STORY_LOOP_CFG.bannerPad, bTop + STORY_LOOP_CFG.bannerPad + (i + 1) * STORY_LOOP_CFG.bannerLineH - 3);
+      }
+    }
+
+    // 高度スキャン段階では空間上に目標高度ラインを描画
+    if (scanTargetAlt !== null && pod) {
+      const targetWorldY = pod.y + cam.radarAlt - scanTargetAlt;
+      const lineY = worldToScreen(pod.x, targetWorldY).y;
+      if (lineY >= SCENARIO_CFG.scanLineMinY && lineY <= h - SCENARIO_CFG.scanLineBottomMargin) {
+        const altOk = cam.radarAlt >= scanTargetAlt;
+        ctx.save();
+        ctx.strokeStyle = altOk ? SCENARIO_CFG.scanLineOkColor : SCENARIO_CFG.scanLineColor;
+        ctx.lineWidth = 1;
+        ctx.setLineDash(SCENARIO_CFG.scanLineDash);
+        ctx.beginPath();
+        ctx.moveTo(0, lineY);
+        ctx.lineTo(w, lineY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = altOk ? SCENARIO_CFG.scanLineOkColor : SCENARIO_CFG.scanLineColor;
+        ctx.font = "10px Consolas, monospace";
+        ctx.textAlign = "right";
+        ctx.fillText(`SCAN ALT ${scanTargetAlt}M`, w - 12, lineY - 4);
+        ctx.restore();
+      }
+    }
+
+    ctx.fillStyle = "#55ffaa";
+    const headText = activeNode
+      ? `${sc.code} [${doneCount}/${sc.nodes.length}] ${activeNode.title}`
+      : `${sc.code} [${doneCount}/${sc.nodes.length}] ${sc.title}`;
+    ctx.fillText(headText, bx + 8, by + 16, boxW - 16);
+    ctx.fillStyle = "#c8e6ff";
+    ctx.fillText(statusLine, bx + 8, by + (compact ? 32 : 36), boxW - 16);
   }
 
   // カメラ状態
@@ -291,11 +1469,16 @@ const LOOP_CFG = {
   const touchLeft = { id: null, startX: 0, startY: 0, curX: 0, curY: 0, value: 0 };
   const touchRight = { id: null, startX: 0, startY: 0, curX: 0, curY: 0, value: 0, lastTapTime: 0 };
 
-  function resize() {
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
+function resize() {
+    viewW = window.innerWidth;
+    viewH = window.innerHeight;
+    viewDpr = Math.min(VIEW_CFG.maxDpr, window.devicePixelRatio || 1);
+    canvas.width = Math.round(viewW * viewDpr);
+    canvas.height = Math.round(viewH * viewDpr);
+    ctx.setTransform(viewDpr, 0, 0, viewDpr, 0, 0);
   }
   window.addEventListener("resize", resize);
+  window.addEventListener("orientationchange", resize);
   resize();
 
   // 地形生成（平坦な着陸パッド2箇所を含む1Dハイトフィールド）
@@ -320,19 +1503,64 @@ const LOOP_CFG = {
       rawY.push(h);
     }
 
-    // パッドAを平坦化（3セグメント = 24m）
+  // パッドAを平坦化（3セグメント = 24m）
     const padAY = baseGround + (Math.random() - 0.3) * 14;
     for (let k = 0; k <= 3; k++) rawY[padAIdx + k] = padAY;
     pads.push({ x1: minX + padAIdx * step, x2: minX + (padAIdx + 3) * step, y: padAY, label: "PAD-A (WIDE)" });
+
+    // 0:TRAIN 専用の中間訓練ゾーン（PAD-Aから東へ40m・平坦24m）
+    trainZone = null;
+    if (currentEnvKey === "TRAIN") {
+      for (let k = 0; k <= TRAIN_CFG.zoneSegs; k++) rawY[TRAIN_CFG.zoneIdx + k] = padAY;
+      trainZone = {
+        x1: minX + TRAIN_CFG.zoneIdx * step,
+        x2: minX + (TRAIN_CFG.zoneIdx + TRAIN_CFG.zoneSegs) * step,
+        y: padAY,
+        label: "DRILL-ZONE"
+      };
+    }
 
     // パッドBを平坦化（2セグメント = 16m）
     const padBY = baseGround + 12 + (Math.random() - 0.5) * 16;
     for (let k = 0; k <= 2; k++) rawY[padBIdx + k] = padBY;
     pads.push({ x1: minX + padBIdx * step, x2: minX + (padBIdx + 2) * step, y: padBY, label: "PAD-B (NARROW)" });
 
-    for (let i = 0; i <= nSteps; i++) {
+  for (let i = 0; i <= nSteps; i++) {
       terrain.push({ x: minX + i * step, y: rawY[i] });
     }
+
+    const vis = WORLD_VISUALS[currentEnvKey] || WORLD_VISUALS.MOON;
+    bgTerrainFar = buildBackdropLayer(vis.terrainStyle, vis.farAmp, vis.farBaseOffset, 1.0, Math.random() * 20);
+    bgTerrainMid = buildBackdropLayer(vis.terrainStyle, vis.midAmp, vis.midBaseOffset, 1.55, Math.random() * 20 + 7.3);
+  }
+
+  function buildBackdropLayer(style, amp, baseOffset, freqScale, phase) {
+    const pts = [];
+    for (let wx = PARALLAX_CFG.minX; wx <= PARALLAX_CFG.maxX; wx += PARALLAX_CFG.step) {
+      const t = wx * 0.011 * freqScale + phase;
+      let hNorm = 0;
+      if (style === "crater" || style === "crater_soft") {
+        // クレーター外輪山＋平坦な盆地底
+        const rim = Math.pow(Math.abs(Math.sin(t * 0.85)), style === "crater" ? 1.7 : 1.25);
+        const bowl = Math.sin(t * 0.37 + 1.1) * 0.45 + 0.5;
+        hNorm = Math.max(0.18, rim * 0.72 + bowl * 0.28);
+      } else if (style === "mesa") {
+        // 火星の卓状台地（メサ）と段丘峡谷
+        const raw = Math.sin(t * 0.75) * 0.6 + Math.sin(t * 1.9 + 0.6) * 0.4;
+        const stepped = Math.round((raw + 1) * 1.6) / 3.2;
+        hNorm = Math.max(0.05, Math.min(1, stepped * 0.82 + Math.sin(t * 3.1) * 0.06));
+      } else if (style === "ice_dune") {
+        // タイタンの緩やかな水氷丘陵
+        hNorm = 0.5 + Math.sin(t * 0.62) * 0.34 + Math.cos(t * 1.35 + 0.8) * 0.16;
+      } else {
+        // HEAVY の鋭利な玄武岩断層スパイク山脈
+        const ridge1 = 1 - Math.abs(Math.sin(t * 1.05));
+        const ridge2 = 1 - Math.abs(Math.sin(t * 2.45 + 1.4));
+        hNorm = Math.pow(ridge1, 2.2) * 0.72 + Math.pow(ridge2, 2.0) * 0.28;
+      }
+      pts.push({ x: wx, relY: baseOffset - hNorm * amp });
+    }
+    return pts;
   }
 
   // 任意X座標での地面高さと法線ベクトルを取得
@@ -367,7 +1595,12 @@ const LOOP_CFG = {
     simTime = 0;
     keyThrottle = 0;
 
-   const startPad = pads[0];
+ const isTrainDrill = currentEnvKey === "TRAIN" && !trainState.completed;
+    let startPad = pads[0];
+    if (isTrainDrill) {
+      if (trainState.step === 3 && trainZone) startPad = trainZone;
+      else if (trainState.step === 4 && pads[1]) startPad = pads[1];
+    }
     const isGround = Boolean(env.groundStart && startPad);
     const startX = isGround ? (startPad.x1 + startPad.x2) * 0.5 : (Math.random() - 0.5) * 70;
     const startY = isGround ? (startPad.y - 2.35) : 8;
@@ -401,8 +1634,12 @@ const shipSpd = env.shipSpd ?? 3.0;
       rcsTorqueMax: 4600,
       throttle: 0,
       rcsInput: 0,
-      sasTimer: 0,
+    sasTimer: 0,
       sasActive: false,
+     emergTimer: 0,
+      emergActive: false,
+      emergLatCmd: 0,
+      emergMatchShip: false,
       status: isGround ? "LANDED" : "FLYING", // "FLYING" | "LANDED" | "DAMAGED" | "CRASHED"
       statusReason: isGround ? "READY FOR TAKEOFF -> TARGET: PAD-B" : "",
      targetPadIdx: isGround ? 1 : -1,
@@ -432,14 +1669,341 @@ const shipSpd = env.shipSpd ?? 3.0;
     cam.x = pod.x;
     cam.y = (pod.y + gSample.y) * 0.45;
  cam.radarAlt = Math.max(0, gSample.y - pod.y);
-    cam.zoom = computeTargetZoom(cam.radarAlt);
+  cam.zoom = computeTargetZoom(cam.radarAlt);
+    trainState.peakAlt = 0;
+    trainState.hoverTimer = 0;
+    trainState.retryTimer = 0;
+    trainState.wasLanded = isGround;
+    trainState.lastGrade = "";
+
+    if (currentEnvKey === "TRAIN" && !trainState.completed) {
+      const stepObj = TRAIN_STEPS[trainState.step];
+      pod.targetPadIdx = stepObj.target === "PAD_A" ? 0 : (stepObj.target === "PAD_B" ? 1 : -1);
+      pod.statusReason = stepObj.title;
+      if (stepObj.target === "SHIP") {
+        ship.vx = TRAIN_CFG.dockShipSpd;
+        ship.x = Math.max(-TRAIN_CFG.shipPatrolBound + 20, Math.min(TRAIN_CFG.shipPatrolBound - 20, pod.x - 24));
+      }
+      triggerDirectComm("SHIP", stepObj.commStart, 3.2);
+    }
     updateEnvButtons();
   }
 
-function triggerSAS() {
-    if (!pod || pod.status === "CRASHED") return;
-    if (!pod.parts.hull || pod.fuel <= 0) return;
-    pod.sasTimer = 0.65;
+  function isPodOnZone(zone) {
+    return Boolean(zone && pod.x >= zone.x1 + TRAIN_CFG.padMargin && pod.x <= zone.x2 - TRAIN_CFG.padMargin);
+  }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+const TRAIN_BTN_CFG = {
+    guideModeName: "GUIDE",
+    sysCheckBeforeId: "PAD_B",
+    emergBeforeId: "DOCK",
+    faultDrillSec: 12.0,
+    emergMinAlt: 6.0,
+    boxMaxWDesktop: 348,
+    boxMaxWMobile: 252,
+    boxHDesktop: 52,
+    boxHMobile: 42
+  };
+
+  function initTrainButtonDrillSteps() {
+    if (!Array.isArray(TRAIN_STEPS) || TRAIN_STEPS.some((s) => s.id === "SYS_CHECK")) return;
+    const sysCheckStep = {
+      id: "SYS_CHECK",
+      title: "SYS CHECK",
+      brief: "SET [STAR: GUIDE] & OPEN/CLOSE [LOG]",
+      target: "DRILL_ZONE",
+      tiltLock: false,
+      commStart: "[FLIGHT DIR] SYSTEMS CHECK: SWITCH [STAR] TO GUIDE AND CHECK [LOG]."
+    };
+    const padBIdx = TRAIN_STEPS.findIndex((s) => s.id === TRAIN_BTN_CFG.sysCheckBeforeId);
+    if (padBIdx >= 0) TRAIN_STEPS.splice(padBIdx, 0, sysCheckStep);
+    else TRAIN_STEPS.push(sysCheckStep);
+
+    const padBStep = TRAIN_STEPS.find((s) => s.id === TRAIN_BTN_CFG.sysCheckBeforeId);
+    if (padBStep) {
+      padBStep.requireFault = true;
+      padBStep.brief = "TRIGGER [INJECT FAULT] & LAND ON PAD-B";
+      padBStep.commStart = "[FLIGHT DIR] PRESS [INJECT FAULT] AND LAND ON PAD-B.";
+    }
+
+    const dockIdx = TRAIN_STEPS.findIndex((s) => s.id === TRAIN_BTN_CFG.emergBeforeId);
+    const emergStep = {
+      id: "EMERG",
+      title: "EMERG & RETRY",
+      brief: "CLIMB >6M, FIRE [EMERG], THEN [RETRY]",
+      target: "PAD_B",
+      tiltLock: false,
+      commStart: "[FLIGHT DIR] CLIMB ABOVE 6M, TEST [EMERG], THEN PRESS [RETRY]."
+    };
+    if (dockIdx >= 0) TRAIN_STEPS.splice(dockIdx, 0, emergStep);
+    else TRAIN_STEPS.push(emergStep);
+  }
+  initTrainButtonDrillSteps();
+
+
+  function resetTrainStepFlags() {
+    trainState.starChecked = false;
+    trainState.logOpened = false;
+    trainState.logChecked = false;
+    trainState.emergTested = false;
+    trainState.retryTested = false;
+  }
+
+  function updateTrainDrill(dt) {
+    if (currentEnvKey !== "TRAIN" || autoMode !== "OFF" || trainState.completed) return;
+    if (trainState.lastTrackedStep !== trainState.step) {
+      trainState.lastTrackedStep = trainState.step;
+      resetTrainStepFlags();
+    }
+    const stepObj = TRAIN_STEPS[trainState.step];
+    if (!stepObj) return;
+
+   // 訓練中に脚破損・底付き・横転・燃料切れでバランスが崩れた場合は修理して現在ステップを自動リトライ
+    const wrapAngle = Math.atan2(Math.sin(pod.angle), Math.cos(pod.angle));
+    const gearLost = !pod.parts.legL || !pod.parts.legR;
+    const gearExhausted =
+      pod.legState.legL.crush >= pod.legState.legL.maxStroke ||
+      pod.legState.legR.crush >= pod.legState.legR.maxStroke;
+    const tippedOver =
+      pod.dockState === "FREE" &&
+      cam.radarAlt < TRAIN_CFG.tipOverAltMax &&
+      Math.abs(wrapAngle) > TRAIN_CFG.tipOverRad &&
+      Math.hypot(pod.vx, pod.vy) < TRAIN_CFG.tipOverMaxSpd;
+
+    const drillFailed = pod.dockState === "FREE" && (
+      pod.status === "CRASHED" ||
+      !pod.parts.hull ||
+      !pod.parts.nozzle ||
+      gearLost ||
+      gearExhausted ||
+      tippedOver ||
+      (pod.fuel <= 0 && !pod.refueling)
+    );
+    if (drillFailed) {
+      if (trainState.retryTimer === 0) {
+        const msg = (gearLost || gearExhausted)
+          ? "[FLIGHT DIR] GEAR DAMAGED - AUTO REPAIR & RETRYING STEP"
+          : (tippedOver
+            ? "[FLIGHT DIR] ATTITUDE LOST - RESETTING CURRENT STEP"
+            : "[FLIGHT DIR] DAMAGE DETECTED - REPAIR & RETRYING STEP");
+        triggerDirectComm("SHIP", msg, 2.0);
+      }
+      trainState.retryTimer += dt;
+      const remain = Math.max(0, TRAIN_CFG.autoRetrySec - trainState.retryTimer);
+      pod.statusReason = `REPAIRING GEAR - RETRY STEP ${trainState.step + 1}/${TRAIN_STEPS.length} (${remain.toFixed(1)}s)`;
+      if (trainState.retryTimer > TRAIN_CFG.autoRetrySec) {
+        resetSim();
+      }
+      return;
+    }
+    trainState.retryTimer = 0;
+
+    // 訓練中は任意のパッド／DRILL-ZONE 接地で脚クラッシュコアを自動修理し、バランス崩れを防ぐ
+    const onAnyTrainPad = isPodOnZone(pads[0]) || isPodOnZone(pads[1]) || isPodOnZone(trainZone);
+    if (pod.status === "LANDED" && onAnyTrainPad) {
+      pod.legState.legL.crush = Math.max(0, pod.legState.legL.crush - TRAIN_CFG.padRepairRate * dt);
+      pod.legState.legR.crush = Math.max(0, pod.legState.legR.crush - TRAIN_CFG.padRepairRate * dt);
+      if (isPodOnZone(trainZone) && pod.fuel < pod.maxFuel) {
+        pod.fuel = Math.min(pod.maxFuel, pod.fuel + TRAIN_CFG.refuelRate * dt);
+        pod.refueling = true;
+      }
+    }
+
+    // 着陸品質評価（タッチダウンの瞬間に記録）
+    const nowLanded = pod.status === "LANDED" && pod.dockState === "FREE";
+    if (nowLanded && !trainState.wasLanded) {
+      const imp = pod.lastImpactSpeed;
+      trainState.lastGrade = imp <= TRAIN_CFG.softImpactMax
+        ? "SOFT"
+        : (imp <= TRAIN_CFG.goodImpactMax ? "GOOD" : "ROUGH");
+    }
+    if (!nowLanded) {
+      trainState.peakAlt = Math.max(trainState.peakAlt, cam.radarAlt);
+    }
+    trainState.wasLanded = nowLanded;
+
+  // 各ステップの達成判定
+    let cleared = false;
+    if (stepObj.id === "SYS_CHECK") {
+      if (SKY_CFG.modes[starModeIdx] === TRAIN_BTN_CFG.guideModeName) {
+        trainState.starChecked = true;
+      }
+      const modalEl = document.getElementById("scenarioModal");
+      const modalOpen = Boolean(modalEl && modalEl.classList.contains("open"));
+      if (modalOpen) trainState.logOpened = true;
+      if (trainState.logOpened && !modalOpen) trainState.logChecked = true;
+      if (trainState.starChecked && trainState.logChecked) {
+        cleared = true;
+      }
+    } else if (stepObj.id === "HOP") {
+      if (trainState.peakAlt >= stepObj.minAlt && nowLanded && isPodOnZone(pads[0])) {
+        cleared = true;
+      }
+    } else if (stepObj.id === "HOVER") {
+      if (!nowLanded && cam.radarAlt >= stepObj.bandMin && cam.radarAlt <= stepObj.bandMax) {
+        trainState.hoverTimer = Math.min(stepObj.holdSec, trainState.hoverTimer + dt);
+      }
+      if (trainState.hoverTimer >= stepObj.holdSec && nowLanded && isPodOnZone(pads[0])) {
+        cleared = true;
+      }
+    } else if (stepObj.id === "SLIDE") {
+      if (nowLanded && isPodOnZone(trainZone)) {
+        cleared = true;
+      }
+    } else if (stepObj.id === "PAD_B") {
+      const faultOk = !stepObj.requireFault || (fault && fault.type !== null);
+      if (nowLanded && isPodOnZone(pads[1]) && faultOk) {
+        cleared = true;
+      }
+    } else if (stepObj.id === "EMERG") {
+      if (trainState.emergTested && trainState.retryTested) {
+        cleared = true;
+      }
+    } else if (stepObj.id === "DOCK") {
+      if (pod.dockState === "CAPTURED" || pod.dockState === "STOWED") {
+        cleared = true;
+      }
+    }
+
+    if (!cleared) return;
+
+    // 次ステップへ進行（燃料・脚ダンパーをリフレッシュ）
+    trainState.step++;
+    trainState.peakAlt = 0;
+    trainState.hoverTimer = 0;
+    pod.fuel = pod.maxFuel;
+    pod.legState.legL.crush = 0;
+    pod.legState.legR.crush = 0;
+    pod.lastImpactSpeed = 0;
+
+    if (trainState.step >= TRAIN_STEPS.length) {
+      trainState.completed = true;
+      pod.targetPadIdx = -1;
+      pod.statusReason = "ALL DRILLS COMPLETE - CLEARED FOR MOON OPS";
+      triggerDirectComm("SHIP", "[FLIGHT DIR] QUALIFICATION COMPLETE. SELECT 1:MOON TO DEPLOY", 4.5);
+    } else {
+      const nextStep = TRAIN_STEPS[trainState.step];
+      pod.targetPadIdx = nextStep.target === "PAD_A" ? 0 : (nextStep.target === "PAD_B" ? 1 : -1);
+      pod.statusReason = `${nextStep.title} READY`;
+      if (nextStep.target === "SHIP") {
+        ship.vx = TRAIN_CFG.dockShipSpd;
+        ship.x = Math.max(-TRAIN_CFG.shipPatrolBound + 20, Math.min(TRAIN_CFG.shipPatrolBound - 20, pod.x - 24));
+      }
+      triggerDirectComm("SHIP", nextStep.commStart, 3.2);
+    }
+  }
+
+// 非常ブローダウン姿勢・横スライド回復パラメータ（残燃料90%消費＋重力別最低リザーブ保証）
+  const EMERG_CFG = {
+    burnFraction: 0.90,
+    reserveHoverSec: 12.0,
+    minReserveFloorKg: 25,
+    minFuelToFireKg: 1.0,
+    maxBurnRateKgPerSec: 15.5,
+    durationSec: 1.40,
+    torqueMult: 7.0,
+    angleP: 6.5,
+    omegaD: 1.6,
+    omegaBleed: 1.0,
+    shipMatchRange: 45.0,
+    latResidualVx: 1.5,
+    latGain: 2.8,
+    latMaxAccel: 12.0,
+    latMinUprightCos: 0.05,
+    plumeBaseLen: 0.95,
+    plumeBoostLen: 2.55,
+    idleAngleRad: 0.08,
+    idleOmegaRad: 0.15,
+    sparkCount: 18,
+    sparkSpeed: 6.5
+  };
+
+  function getEmergMinReserve() {
+    if (!pod || !env) return EMERG_CFG.minReserveFloorKg;
+    const hoverBurnRate = ((pod.dryMass * env.g) / pod.maxThrust) * EMERG_CFG.maxBurnRateKgPerSec;
+    return Math.max(EMERG_CFG.minReserveFloorKg, Math.ceil(hoverBurnRate * EMERG_CFG.reserveHoverSec));
+  }
+
+  function triggerSAS() {
+    if (!pod || pod.status === "CRASHED" || !pod.parts.hull) return;
+    if (pod.dockState !== "FREE" || pod.status === "LANDED") return;
+    if (pod.emergTimer > 0 || pod.fuel < EMERG_CFG.minFuelToFireKg) return;
+
+    const wrapAngle = Math.atan2(Math.sin(pod.angle), Math.cos(pod.angle));
+    const shipDist = ship ? Math.hypot(pod.x - ship.x, pod.y - (ship.y + ship.drogueY)) : Infinity;
+    const matchShip = shipDist < EMERG_CFG.shipMatchRange;
+    const refVx = (matchShip && ship) ? ship.vx : 0;
+    const relVx = pod.vx - refVx;
+
+  const activeTrainStep = (currentEnvKey === "TRAIN" && autoMode === "OFF" && !trainState.completed)
+      ? TRAIN_STEPS[trainState.step]
+      : null;
+    const isTrainEmergTest = Boolean(
+      activeTrainStep &&
+      activeTrainStep.id === "EMERG" &&
+      cam.radarAlt >= TRAIN_BTN_CFG.emergMinAlt
+    );
+
+    const alreadyStable =
+      Math.abs(wrapAngle) < EMERG_CFG.idleAngleRad &&
+      Math.abs(pod.omega) < EMERG_CFG.idleOmegaRad &&
+      Math.abs(relVx) <= EMERG_CFG.latResidualVx &&
+      fault.type !== "RCS_STUCK";
+    if (alreadyStable && !isTrainEmergTest) return;
+
+    // リザーブ超過時は最低着陸・着艦リザーブを保証、リザーブ内では残量の90%を消費
+    const minReserve = getEmergMinReserve();
+    const keepRatio = 1 - EMERG_CFG.burnFraction;
+    const afterFuel = pod.fuel > minReserve
+      ? Math.max(minReserve, pod.fuel * keepRatio)
+      : pod.fuel * keepRatio;
+    const usedFuel = Math.max(0, pod.fuel - afterFuel);
+
+    pod.fuel = Math.max(0, afterFuel);
+    pod.emergTimer = EMERG_CFG.durationSec;
+    pod.emergActive = true;
+    pod.emergLatCmd = 0;
+    pod.emergMatchShip = matchShip;
+    pod.sasTimer = 0;
+    if (isTrainEmergTest) {
+      trainState.emergTested = true;
+    }
+
+    if (autoMode !== "OFF") {
+      autoMode = "OFF";
+      updateAutoButtons();
+    }
+    if (fault.type === "RCS_STUCK") {
+      fault.type = null;
+      fault.timer = 0;
+      fault.msg = "";
+    }
+
+    emitSparks(pod.x, pod.y, EMERG_CFG.sparkCount, EMERG_CFG.sparkSpeed);
+    if (typeof triggerDirectComm === "function") {
+      const modeTag = matchShip ? "SHIP-SYNC" : "GND-BRAKE";
+      triggerDirectComm(
+        "POD",
+        `[POD-01] EMERG ${modeTag} -${Math.round(usedFuel)}KG (REM ${Math.round(pod.fuel)}KG)`,
+        2.5
+      );
+    }
   }
 
   function getAutoLandCharges() {
@@ -447,22 +2011,92 @@ function triggerSAS() {
     return Math.floor(pod.fuel / pod.autoLandFuelCost);
   }
 
- function triggerAutoLand() {
+function triggerAutoLand() {
     if (!pod || pod.status === "CRASHED" || !pod.parts.hull) return;
-    if (pod.status === "LANDED" || pod.autoLandActive) return;
+    if (pod.dockState !== "FREE" || pod.status === "LANDED" || pod.autoLandActive) return;
     if (pod.fuel < pod.autoLandFuelCost || !pod.parts.nozzle) return;
     pod.fuel = Math.max(0, pod.fuel - pod.autoLandFuelCost);
     pod.autoLandActive = true;
-    autoMode = "OFF";
+    if (autoMode !== "OFF") {
+      autoMode = "OFF";
+      updateAutoButtons();
+    }
     pod.sasTimer = 1.2;
+  }
+
+  function stowPodInBay(reason, timerVal) {
+    if (!pod || !ship) return;
+    pod.parts.hull = true;
+    pod.parts.rcsL = true;
+    pod.parts.rcsR = true;
+    pod.parts.nozzle = true;
+    pod.parts.legL = true;
+    pod.parts.legR = true;
+    pod.legState.legL.crush = 0;
+    pod.legState.legR.crush = 0;
+    pod.legState.legL.comp = 0;
+    pod.legState.legR.comp = 0;
+    pod.legState.legL.grounded = false;
+    pod.legState.legR.grounded = false;
+    pod.legState.legL.spikeExt = 0;
+    pod.legState.legR.spikeExt = 0;
+    pod.fuel = pod.maxFuel;
+    pod.dockState = "STOWED";
+    pod.dockProgress = 1;
+    pod.dockCooldown = 0;
+    pod.probeExt = 0;
+    pod.gearDeploy = 0;
+    pod.gearTarget = 0;
+    pod.workProgress = 0;
+    pod.workMsg = "";
+    pod.autoLandActive = false;
+    pod.throttle = 0;
+    pod.rcsInput = 0;
+   pod.sasTimer = 0;
+    pod.sasActive = false;
+ pod.emergTimer = 0;
+    pod.emergActive = false;
+    pod.emergLatCmd = 0;
+    pod.emergMatchShip = false;
+    pod.status = "LANDED";
+    pod.statusReason = reason;
+    pod.targetPadIdx = -1;
+    pod.x = ship.x;
+    pod.y = ship.y + ship.bayOffsetY;
+    pod.vx = ship.vx;
+    pod.vy = 0;
+    pod.angle = 0;
+    pod.omega = 0;
+    debris = [];
+    sparks = [];
+    fault = { type: null, timer: 0, msg: "", dir: 1 };
+    respawnTimer = 0;
+    loopRotatePending = false;
+    loopTimer = timerVal;
+  }
+
+ function manualReset() {
+    if (currentEnvKey === "TRAIN" && autoMode === "OFF" && !trainState.completed) {
+      const st = TRAIN_STEPS[trainState.step];
+      if (st && st.id === "EMERG" && trainState.emergTested) {
+        trainState.retryTested = true;
+      }
+    }
+    resetSim();
+    if (autoMode === "LOOP") {
+      stowPodInBay("STANDBY IN MOTHERSHIP BAY", LOOP_CFG.manualRetryTimer);
+    }
   }
 
   function injectFault() {
     if (!pod || !pod.parts.hull || pod.dockState === "STOWED") return;
     const types = ["SENSOR_DRIFT", "RCS_STUCK"];
     const pick = types[Math.floor(Math.random() * types.length)];
+    const st = (currentEnvKey === "TRAIN" && autoMode === "OFF" && !trainState.completed)
+      ? TRAIN_STEPS[trainState.step]
+      : null;
     fault.type = pick;
-    fault.timer = 5.5;
+    fault.timer = (st && st.requireFault) ? TRAIN_BTN_CFG.faultDrillSec : 5.5;
     fault.dir = Math.random() < 0.5 ? -1 : 1;
     fault.msg = pick === "SENSOR_DRIFT"
       ? "WARN: GNC SENSOR DRIFT - MANUAL OVERRIDE ADVISED"
@@ -505,37 +2139,93 @@ const GNC_CFG = {
       return true;
     }
     if (pod.fuel <= 0 || !pod.parts.nozzle) return false;
-    // 手動操作が大きく入った場合は即座に人間へ権限委譲
+  // 手動操作が大きく入った場合は即座に人間へ権限委譲
     if (keyThrottle > 0.7 || touchLeft.value > 0.7 || Math.abs(touchRight.value) > 0.7) {
       autoMode = "OFF";
+      pod.workProgress = 0;
+      pod.workMsg = "";
+      if (scenarioState.loopModalOpened) {
+        scenarioState.loopModalOpened = false;
+        toggleScenarioModal(false);
+      }
       updateAutoButtons();
       return false;
     }
 
- // LOOP時の自動シーケンス管理（母艦射出 -> PAD-A -> PAD-B -> 母艦帰還 -> 数秒後リスタート）
+    // LOOP時の自動シーケンス管理（シナリオ有効時は3部作自動進行、OFF時は従来のUNIT-07周回）
     let goal = autoMode;
+    let scanGoalAlt = null;
+    let suppressTouchdownFaultDrift = false;
+    const loopScenario = autoMode === "LOOP" ? getActiveScenario() : null;
+    const loopProg = loopScenario ? getScenarioProgress(loopScenario) : null;
+
     if (autoMode === "LOOP") {
-    if (pod.dockState === "STOWED") {
+      if (pod.dockState === "STOWED") {
         loopTimer += dt;
-        if (loopTimer > LOOP_CFG.dockWaitSec) {
-          // 帰還完走フラグが立っている時だけ次天体へローテーション（開始時・墜落リスポーン時は同一天体で再出撃）
-          const shouldRotate = loopRotatePending;
-          loopRotatePending = false;
-          if (shouldRotate) {
-            const rotIdx = ENV_ROTATION.indexOf(currentEnvKey);
-            currentEnvKey = ENV_ROTATION[(rotIdx + 1) % ENV_ROTATION.length];
+        const isStorySolved = Boolean(loopScenario && loopProg && loopProg.solved);
+        const waitDur = isStorySolved ? STORY_LOOP_CFG.caseReportWaitSec : LOOP_CFG.dockWaitSec;
+
+        if (isStorySolved && !scenarioState.loopModalOpened) {
+          scenarioState.loopModalOpened = true;
+          toggleScenarioModal(true);
+        }
+
+        if (loopTimer > waitDur) {
+          if (scenarioState.loopModalOpened) {
+            scenarioState.loopModalOpened = false;
+            toggleScenarioModal(false);
           }
+
+          const prevEnvKey = currentEnvKey;
           const prevShipX = ship.x;
           const prevShipDir = ship.vx >= 0 ? 1 : -1;
           const prevCamX = cam.x, prevCamY = cam.y, prevCamZoom = cam.zoom;
-          resetSim();
-          ship.x = prevShipX;
-          ship.vx = prevShipDir * (env.shipSpd ?? 3.0);
-          cam.x = prevCamX;
-          cam.y = prevCamY;
-          cam.zoom = prevCamZoom;
+          let targetEnvKey = currentEnvKey;
+          let switchedCase = false;
 
-       // 母艦から射出して PAD-A へ向かう
+          if (loopScenario && loopProg) {
+            let activeSc = loopScenario;
+            let activeProg = loopProg;
+            if (activeProg.solved) {
+              scenarioState.activeIdx = (scenarioState.activeIdx + 1) % SCENARIO_LIST.length;
+              activeSc = getActiveScenario();
+              activeProg = getScenarioProgress(activeSc);
+              if (activeProg && activeProg.solved) {
+                resetScenarioEpisode(activeSc);
+                activeProg = getScenarioProgress(activeSc);
+              }
+              updateScenarioButton();
+              switchedCase = true;
+            }
+            const pick = getLoopStoryNode(activeSc, activeProg);
+            const nextNode = (loopRotatePending || currentEnvKey === "TRAIN" || !pick.onEnvNode)
+              ? (pick.anyOpenNode || pick.onEnvNode)
+              : pick.onEnvNode;
+            if (nextNode) targetEnvKey = nextNode.env;
+            loopRotatePending = false;
+          } else {
+            const shouldRotate = loopRotatePending;
+            loopRotatePending = false;
+            if (shouldRotate) {
+              const rotIdx = ENV_ROTATION.indexOf(currentEnvKey);
+              targetEnvKey = ENV_ROTATION[(rotIdx + 1) % ENV_ROTATION.length];
+            }
+          }
+
+          currentEnvKey = targetEnvKey;
+          document.querySelectorAll("[data-env]").forEach((b) => {
+            b.classList.toggle("active", b.dataset.env === currentEnvKey);
+          });
+          resetSim();
+          ship.vx = prevShipDir * (env.shipSpd ?? 3.0);
+          if (prevEnvKey === currentEnvKey) {
+            ship.x = prevShipX;
+            cam.x = prevCamX;
+            cam.y = prevCamY;
+            cam.zoom = prevCamZoom;
+          }
+
+          // 母艦から射出
           pod.dockState = "FREE";
           pod.dockCooldown = 2.5;
           triggerComm("SEP");
@@ -548,71 +2238,225 @@ const GNC_CFG = {
           pod.angle = 0;
           pod.omega = 0;
           pod.targetPadIdx = 0;
-          loopPhase = "GO_PAD_A";
+          loopPhase = loopScenario ? "STORY_ACTIVE" : "GO_PAD_A";
           loopTimer = 0;
+
+          if (switchedCase) announceActiveScenario();
+          else notifyScenarioEnvEnter();
         }
         return true;
       }
 
+      if (loopScenario && loopProg) {
+        // 0:TRAINにいる場合は即座にミッション天体へ転送準備
+        if (currentEnvKey === "TRAIN") {
+          stowPodInBay("ROUTING TO MISSION SECTOR", LOOP_CFG.startStowTimer);
+          return true;
+        }
 
-
-    if (loopPhase === "GO_PAD_A" || loopPhase === "GO_PAD_B") {
-        const targetIdx = loopPhase === "GO_PAD_A" ? 0 : 1;
-        const targetPad = pads[targetIdx];
-        goal = targetIdx === 0 ? "PAD_A" : "PAD_B";
-        const onTargetPad = targetPad &&
-          pod.x >= targetPad.x1 + GNC_CFG.padMargin &&
-          pod.x <= targetPad.x2 - GNC_CFG.padMargin;
-
-      if (pod.status === "LANDED" && onTargetPad) {
-          const workDur = 4.2;
-          loopTimer += dt;
-          pod.workProgress = Math.min(1, loopTimer / workDur);
-
-          if (pod.workProgress < 0.22) {
-            pod.workMsg = "[TX] DEPLOYING UNIT-07";
-          } else if (pod.workProgress < 0.72) {
-            const pct = Math.round(((pod.workProgress - 0.22) / 0.50) * 100);
-            pod.workMsg = `[TX] CLASSIFIED OP... ${pct}%`;
-          } else if (pod.workProgress < 0.90) {
-            pod.workMsg = "[TX] SEALED // EYES ONLY";
-          } else {
-            pod.workMsg = "[RX] ACK // RTB CLEARED";
-          }
-
-          if (loopTimer > workDur) {
-            if (loopPhase === "GO_PAD_A") {
-              loopPhase = "GO_PAD_B";
-              pod.targetPadIdx = 1;
-            } else {
-              loopPhase = "RETURN_SHIP";
-              pod.targetPadIdx = -1;
+        if (!pod.parts.legL || !pod.parts.legR) {
+          loopPhase = "ABORT_SHIP";
+          goal = "SHIP";
+          pod.targetPadIdx = -1;
+          pod.workProgress = 0;
+          pod.workMsg = "";
+          pod.statusReason = "GEAR DAMAGED - ABORTING TO MOTHERSHIP";
+        } else {
+          const { onEnvNode } = getLoopStoryNode(loopScenario, loopProg);
+          if (loopProg.solved || !onEnvNode) {
+            if (pod.status === "LANDED" && pod.fuel < pod.maxFuel * STORY_LOOP_CFG.minFuelRatioBeforeTakeoff) {
+              pod.throttle = 0;
+              pod.rcsInput = 0;
+              pod.workProgress = pod.fuel / pod.maxFuel;
+              pod.workMsg = "[TX] REFUELING FOR RTB";
+              return true;
             }
-            loopTimer = 0;
+            pod.workProgress = 0;
+            pod.workMsg = "";
+            loopPhase = "RETURN_SHIP";
+            goal = "SHIP";
+            pod.targetPadIdx = -1;
+          } else {
+            const tr = onEnvNode.trigger || {};
+            pod.workProgress = 0;
+            pod.workMsg = "";
+
+            if (tr.type === "LAND_PAD" || tr.type === "HOLD_PAD") {
+              const pIdx = tr.padIndex === 1 ? 1 : 0;
+              loopPhase = pIdx === 0 ? "GO_PAD_A" : "GO_PAD_B";
+              goal = pIdx === 0 ? "PAD_A" : "PAD_B";
+              pod.targetPadIdx = pIdx;
+              if (tr.type === "HOLD_PAD" && isScenarioPadLanded(pIdx)) {
+                const targetSec = tr.holdSec || SCENARIO_CFG.defaultHoldSec;
+                const elapsed = loopProg.holdTimers[onEnvNode.id] || 0;
+                pod.workProgress = Math.min(1, elapsed / targetSec);
+                pod.workMsg = `[TX] ${onEnvNode.title} ${Math.round(pod.workProgress * 100)}%`;
+              }
+            } else if (tr.type === "COMPARE_PADS") {
+              const vp = loopProg.visitedPads[onEnvNode.id] || { a: false, b: false };
+              const pIdx = !vp.a ? 0 : 1;
+              loopPhase = pIdx === 0 ? "GO_PAD_A" : "GO_PAD_B";
+              goal = pIdx === 0 ? "PAD_A" : "PAD_B";
+              pod.targetPadIdx = pIdx;
+            } else if (tr.type === "LAND_WITH_FAULT") {
+              const pIdx = tr.padIndex === 1 ? 1 : 0;
+              const tPad = pads[pIdx];
+              const overPad = Boolean(tPad && pod.x >= tPad.x1 + GNC_CFG.padMargin && pod.x <= tPad.x2 - GNC_CFG.padMargin);
+              const padAlt = tPad ? Math.max(0, tPad.y - (pod.y + 2.35)) : Infinity;
+              loopPhase = pIdx === 0 ? "GO_PAD_A" : "GO_PAD_B";
+              goal = pIdx === 0 ? "PAD_A" : "PAD_B";
+              pod.targetPadIdx = pIdx;
+              if (overPad && (pod.status === "LANDED" || padAlt <= STORY_LOOP_CFG.faultInjectAltM)) {
+                if (!fault.type) injectFault();
+                suppressTouchdownFaultDrift = true;
+              }
+            } else if (tr.type === "ALT_STAR_GUIDE") {
+              loopPhase = "STORY_SCAN";
+              goal = "SCAN_ALT";
+              scanGoalAlt = tr.minAlt || SCENARIO_CFG.defaultMinAlt;
+              pod.targetPadIdx = -1;
+            } else if (tr.type === "PAD_ASCENT_PAD") {
+              const step = loopProg.multiSteps[onEnvNode.id] || 0;
+              if (step === 0) {
+                const pIdx = tr.startPadIndex !== undefined ? tr.startPadIndex : 0;
+                loopPhase = pIdx === 0 ? "GO_PAD_A" : "GO_PAD_B";
+                goal = pIdx === 0 ? "PAD_A" : "PAD_B";
+                pod.targetPadIdx = pIdx;
+              } else if (step === 1) {
+                if (pod.status === "LANDED" && pod.fuel < pod.maxFuel * STORY_LOOP_CFG.minFuelRatioBeforeClimb) {
+                  pod.throttle = 0;
+                  pod.rcsInput = 0;
+                  pod.workProgress = pod.fuel / pod.maxFuel;
+                  pod.workMsg = "[TX] REFUELING FOR ASCENT";
+                  return true;
+                }
+                loopPhase = "STORY_SCAN";
+                goal = "SCAN_ALT";
+                scanGoalAlt = tr.minAlt || SCENARIO_CFG.defaultMinAlt;
+                pod.targetPadIdx = -1;
+              } else {
+                const pIdx = tr.endPadIndex !== undefined ? tr.endPadIndex : 1;
+                loopPhase = pIdx === 0 ? "GO_PAD_A" : "GO_PAD_B";
+                goal = pIdx === 0 ? "PAD_A" : "PAD_B";
+                pod.targetPadIdx = pIdx;
+              }
+            } else if (tr.type === "LAND_PAD_THEN_DOCK") {
+              if (!loopProg.phase1[onEnvNode.id]) {
+                const pIdx = tr.padIndex === 1 ? 1 : 0;
+                loopPhase = pIdx === 0 ? "GO_PAD_A" : "GO_PAD_B";
+                goal = pIdx === 0 ? "PAD_A" : "PAD_B";
+                pod.targetPadIdx = pIdx;
+              } else {
+                if (pod.status === "LANDED" && pod.fuel < pod.maxFuel * STORY_LOOP_CFG.minFuelRatioBeforeTakeoff) {
+                  pod.throttle = 0;
+                  pod.rcsInput = 0;
+                  pod.workProgress = pod.fuel / pod.maxFuel;
+                  pod.workMsg = "[TX] REFUELING FOR RTB";
+                  return true;
+                }
+                loopPhase = "RETURN_SHIP";
+                goal = "SHIP";
+                pod.targetPadIdx = -1;
+              }
+            }
+          }
+        }
+      } else {
+        // CASE: OFF 時は従来の UNIT-07 機密作業ループを維持
+        if ((loopPhase === "GO_PAD_A" || loopPhase === "GO_PAD_B") && (!pod.parts.legL || !pod.parts.legR)) {
+          loopPhase = "ABORT_SHIP";
+          pod.targetPadIdx = -1;
+          pod.workProgress = 0;
+          pod.workMsg = "";
+          pod.statusReason = "GEAR DAMAGED - ABORTING TO MOTHERSHIP";
+        }
+
+        if (loopPhase === "GO_PAD_A" || loopPhase === "GO_PAD_B") {
+          const targetIdx = loopPhase === "GO_PAD_A" ? 0 : 1;
+          const targetPad = pads[targetIdx];
+          goal = targetIdx === 0 ? "PAD_A" : "PAD_B";
+          const onTargetPad = targetPad &&
+            pod.x >= targetPad.x1 + GNC_CFG.padMargin &&
+            pod.x <= targetPad.x2 - GNC_CFG.padMargin;
+
+          if (pod.status === "LANDED" && onTargetPad) {
+            const workDur = 4.2;
+            loopTimer += dt;
+            pod.workProgress = Math.min(1, loopTimer / workDur);
+
+            if (pod.workProgress < 0.22) {
+              pod.workMsg = "[TX] DEPLOYING UNIT-07";
+            } else if (pod.workProgress < 0.72) {
+              const pct = Math.round(((pod.workProgress - 0.22) / 0.50) * 100);
+              pod.workMsg = `[TX] CLASSIFIED OP... ${pct}%`;
+            } else if (pod.workProgress < 0.90) {
+              pod.workMsg = "[TX] SEALED // EYES ONLY";
+            } else {
+              pod.workMsg = "[RX] ACK // RTB CLEARED";
+            }
+
+            if (loopTimer > workDur) {
+              if (loopPhase === "GO_PAD_A") {
+                loopPhase = "GO_PAD_B";
+                pod.targetPadIdx = 1;
+              } else {
+                loopPhase = "RETURN_SHIP";
+                pod.targetPadIdx = -1;
+              }
+              loopTimer = 0;
+              pod.workProgress = 0;
+              pod.workMsg = "";
+            }
+            pod.throttle = 0;
+            pod.rcsInput = 0;
+            return true;
+          } else {
             pod.workProgress = 0;
             pod.workMsg = "";
           }
-          pod.throttle = 0;
-          pod.rcsInput = 0;
-          return true;
         } else {
-          pod.workProgress = 0;
-          pod.workMsg = "";
+          goal = "SHIP";
         }
-      } else {
-        goal = "SHIP";
+        // 低確率で1990sデジタル制御エラーを発生
+        if (!fault.type && Math.random() < dt * 0.018) injectFault();
       }
-      // 低確率で1990sデジタル制御エラーを発生
-      if (!fault.type && Math.random() < dt * 0.018) injectFault();
     }
 
     const totalMass = pod.dryMass + pod.fuel;
     const hoverRatio = (totalMass * env.g) / pod.maxThrust;
     const wrapAngle = Math.atan2(Math.sin(pod.angle), Math.cos(pod.angle));
-    const driftX = fault.type === "SENSOR_DRIFT" ? fault.dir * 18.0 : 0;
-    const driftVy = fault.type === "SENSOR_DRIFT" ? 2.4 : 0;
+    const driftX = (!suppressTouchdownFaultDrift && fault.type === "SENSOR_DRIFT") ? fault.dir * 18.0 : 0;
+    const driftVy = (!suppressTouchdownFaultDrift && fault.type === "SENSOR_DRIFT") ? 2.4 : 0;
 
     let tx = pod.x, ty = pod.y, tvx = 0, tvy = 0;
+    if (goal === "SCAN_ALT" && scanGoalAlt !== null) {
+      const targetAlt = scanGoalAlt + STORY_LOOP_CFG.scanAltMarginM;
+      const altErr = targetAlt - cam.radarAlt;
+      const desVy = Math.max(
+        -STORY_LOOP_CFG.scanClimbMaxVy,
+        Math.min(GNC_CFG.padMaxCruiseDownVy, -altErr * STORY_LOOP_CFG.scanClimbGain)
+      );
+      const desiredAngle = Math.max(-0.22, Math.min(0.22, -pod.vx * 0.05));
+      const angleErr = Math.atan2(Math.sin(desiredAngle - wrapAngle), Math.cos(desiredAngle - wrapAngle));
+      pod.rcsInput = Math.max(
+        -1,
+        Math.min(1, angleErr * STORY_LOOP_CFG.scanHoldRcsP - pod.omega * STORY_LOOP_CFG.scanHoldRcsD)
+      );
+      const vyErr = desVy - pod.vy;
+      pod.throttle = Math.max(
+        0,
+        Math.min(1, (hoverRatio - vyErr * GNC_CFG.padVyGain) / Math.max(GNC_CFG.minCosTilt, Math.cos(wrapAngle)))
+      );
+      if (cam.radarAlt >= scanGoalAlt - STORY_LOOP_CFG.scanGuidePreAltM) {
+        const gIdx = SKY_CFG.modes.indexOf(SCENARIO_CFG.guideModeName);
+        if (gIdx >= 0 && starModeIdx !== gIdx) {
+          starModeIdx = gIdx;
+          updateStarButton();
+        }
+      }
+      return true;
+    }
+
     if (goal === "SHIP") {
       tx = ship.x + driftX;
       ty = ship.y + ship.drogueY + 1.8;
@@ -635,7 +2479,7 @@ const GNC_CFG = {
     const dx = tx - pod.x;
     const alt = Math.max(0, pad.y - (pod.y + 2.35));
 
-// 目標パッド上での接地検知時はエンジンを完全カットして着陸判定へ移行
+    // 目標パッド上での接地検知時はエンジンを完全カットして着陸判定へ移行
     const onPadX = pod.x >= pad.x1 + GNC_CFG.padMargin && pod.x <= pad.x2 - GNC_CFG.padMargin;
     const anyLegGrounded = pod.legState.legL.grounded || pod.legState.legR.grounded;
     if (onPadX && (anyLegGrounded || (alt < GNC_CFG.touchAltThr && Math.abs(pod.vy) < GNC_CFG.touchMaxVy))) {
@@ -795,11 +2639,11 @@ const GNC_CFG = {
     if (keys["KeyA"] || keys["ArrowLeft"]) keyRcs -= 0.85;
     if (keys["KeyD"] || keys["ArrowRight"]) keyRcs += 0.85;
 
-    // 2. マウスアナログRCS計算
+   // 2. マウスアナログRCS計算
     if (mouseMode === "VIRTUAL") {
-      if (mouseState.active && mouseState.y > 54) {
-        const halfW = canvas.width * 0.5;
-        const norm = (mouseState.x - halfW) / (canvas.width * 0.28);
+      if (mouseState.active && mouseState.y > getTopbarHeight() + 6) {
+        const halfW = viewW * 0.5;
+        const norm = (mouseState.x - halfW) / (viewW * 0.28);
         const dead = 0.05;
         if (Math.abs(norm) < dead) {
           mouseState.rcsValue = 0;
@@ -864,41 +2708,86 @@ const GNC_CFG = {
       return;
     }
 
-  if (pod.autoLandActive && pod.fuel > 0 && pod.parts.nozzle) {
+if (pod.autoLandActive && (pod.status === "LANDED" || pod.dockState !== "FREE" || pod.fuel <= 0 || !pod.parts.nozzle)) {
+      pod.autoLandActive = false;
+    }
+
+    if (pod.autoLandActive) {
       const totalMass = pod.dryMass + pod.fuel;
       const hoverRatio = (totalMass * env.g) / pod.maxThrust;
       const wrapAngle = Math.atan2(Math.sin(pod.angle), Math.cos(pod.angle));
-
-      // 水平速度を殺すための目標傾斜角（最大18度）
-      const desiredAngle = Math.max(-0.31, Math.min(0.31, -pod.vx * 0.045));
-      const angleErr = Math.atan2(Math.sin(desiredAngle - wrapAngle), Math.cos(desiredAngle - wrapAngle));
-      pod.rcsInput = Math.max(-1, Math.min(1, angleErr * 2.6 - pod.omega * 1.1));
-
-      // 高度に応じた目標降下速度で垂直着陸へ誘導
-      const targetVy = Math.max(1.2, Math.min(6.5, cam.radarAlt * 0.14));
-      const vyErr = targetVy - pod.vy;
-      const tiltFactor = Math.max(0.35, Math.cos(wrapAngle));
-      const autoThr = (hoverRatio - vyErr * 0.16) / tiltFactor;
-      pod.throttle = Math.max(0, Math.min(1, autoThr));
+      const anyLegGrounded = pod.legState.legL.grounded || pod.legState.legR.grounded;
+      const bothLegsDown = pod.legState.legL.grounded && pod.legState.legR.grounded;
 
       // 手動で大きくスロットルを握り直した場合は自動操縦を解除
-      if (keyThrottle > 0.85 || touchLeft.value > 0.85) {
+      if (keyThrottle > AUTO_LAND_CFG.overrideThrottle ||
+          touchLeft.value > AUTO_LAND_CFG.overrideThrottle ||
+          padThrottle > AUTO_LAND_CFG.overrideThrottle) {
         pod.autoLandActive = false;
+      } else if (Math.abs(pod.vx) < AUTO_LAND_CFG.touchMaxVx &&
+                 (anyLegGrounded || (cam.radarAlt < AUTO_LAND_CFG.touchAltThr && pod.vy >= -0.2 && pod.vy < AUTO_LAND_CFG.touchMaxVy))) {
+        // 水平速度が十分落ちた接地時はスラスターを切り、着陸静止判定へ移行
+        pod.throttle = 0;
+        pod.rcsInput = (bothLegsDown && Math.abs(wrapAngle) < GNC_CFG.groundRcsHoldRad)
+          ? 0
+          : Math.max(-1, Math.min(1, -wrapAngle * GNC_CFG.groundRcsP - pod.omega * GNC_CFG.groundRcsD));
+        return;
+      } else {
+        // 水平速度を殺すための目標傾斜角
+        const desiredAngle = Math.max(-AUTO_LAND_CFG.maxTiltRad, Math.min(AUTO_LAND_CFG.maxTiltRad, -pod.vx * AUTO_LAND_CFG.vxAngleGain));
+        const angleErr = Math.atan2(Math.sin(desiredAngle - wrapAngle), Math.cos(desiredAngle - wrapAngle));
+        pod.rcsInput = Math.max(-1, Math.min(1, angleErr * AUTO_LAND_CFG.rcsP - pod.omega * AUTO_LAND_CFG.rcsD));
+
+        // 高度に応じた目標降下速度で垂直着陸へ誘導
+        const targetVy = Math.max(AUTO_LAND_CFG.minVy, Math.min(AUTO_LAND_CFG.maxVy, cam.radarAlt * AUTO_LAND_CFG.altVyGain));
+        const vyErr = targetVy - pod.vy;
+        const tiltFactor = Math.max(AUTO_LAND_CFG.minCosTilt, Math.cos(wrapAngle));
+        const autoThr = (hoverRatio - vyErr * AUTO_LAND_CFG.vyThrGain) / tiltFactor;
+        pod.throttle = Math.max(0, Math.min(1, autoThr));
+        return;
       }
-      return;
     }
 
-  if (runCommandGNC(dt)) return;
+if (runCommandGNC(dt)) return;
 
-    pod.throttle = (pod.fuel > 0 && pod.parts.nozzle) ? Math.max(0, Math.min(1, targetThrottle)) : 0;
-    pod.rcsInput = (pod.fuel > 0) ? Math.max(-1, Math.min(1, targetRcs)) : 0;
+    const rawThrottle = Math.max(0, Math.min(1, targetThrottle));
+    const rawRcs = Math.max(-1, Math.min(1, targetRcs));
+    const activeDrill = currentEnvKey === "TRAIN" && autoMode === "OFF" && !trainState.completed
+      ? TRAIN_STEPS[trainState.step]
+      : null;
+    const tiltLocked = Boolean(activeDrill && activeDrill.tiltLock);
+
+    let outThrottle = rawThrottle;
+    let outRcs = rawRcs;
+
+    if (assistEnabled || tiltLocked) {
+      // 低出力域を広げたスロットル微調整カーブ
+      outThrottle = rawThrottle > 0 ? Math.pow(rawThrottle, ASSIST_CFG.throttleExp) : 0;
+
+      // 姿勢保持フライ・バイ・ワイヤ（入力ゼロで自動水平、入力時は目標傾き角を安定保持）
+      const wrapAngle = Math.atan2(Math.sin(pod.angle), Math.cos(pod.angle));
+      const bothLegsDown = pod.legState.legL.grounded && pod.legState.legR.grounded;
+      const rcsIdle = Math.abs(rawRcs) < ASSIST_CFG.inputDeadzone;
+
+      if ((pod.status === "LANDED" || bothLegsDown) && Math.abs(wrapAngle) < ASSIST_CFG.groundHoldRad && (rcsIdle || tiltLocked)) {
+        outRcs = 0;
+      } else {
+        const desiredAngle = tiltLocked ? 0 : (rcsIdle ? 0 : rawRcs * ASSIST_CFG.maxTiltRad);
+        const angleErr = Math.atan2(Math.sin(desiredAngle - wrapAngle), Math.cos(desiredAngle - wrapAngle));
+        outRcs = Math.max(-1, Math.min(1, angleErr * ASSIST_CFG.angleP - pod.omega * ASSIST_CFG.omegaD));
+      }
+    }
+
+    pod.throttle = (pod.fuel > 0 && pod.parts.nozzle) ? outThrottle : 0;
+    pod.rcsInput = (pod.fuel > 0) ? outRcs : 0;
   }
 
-  // 高度連動スムーズズーム目標倍率
+// 高度連動スムーズズーム目標倍率
   function computeTargetZoom(alt) {
-    const baseScale = Math.min(canvas.width, canvas.height) / 720;
-    const minZoom = 3.2 * baseScale;
-    const maxZoom = 18.5 * baseScale;
+    const rawScale = Math.min(viewW, viewH) / VIEW_CFG.desktopZoomBase;
+    const baseScale = isMobileHud() ? Math.max(VIEW_CFG.mobileZoomMinScale, rawScale) : rawScale;
+    const minZoom = VIEW_CFG.minZoomBase * baseScale;
+    const maxZoom = VIEW_CFG.maxZoomBase * baseScale;
     const t = Math.max(0, Math.min(1, (alt - 5.0) / 115.0));
     // 低高度ほど滑らかに拡大率を上げる非線形カーブ
     const curve = 1 - Math.pow(t, 0.58);
@@ -910,9 +2799,10 @@ const GNC_CFG = {
     simTime += dt;
     windNow = env.windMean + Math.sin(simTime * 0.9) * env.windGust * 0.65 + Math.cos(simTime * 2.3) * env.windGust * 0.35;
 
-    // 母艦の水平周回移動
+  // 母艦の水平周回移動（0:TRAIN ドリル中は上空近くに留める）
     ship.x += ship.vx * dt;
-    if (ship.x > 210 || ship.x < -210) ship.vx *= -1;
+    const shipBound = (currentEnvKey === "TRAIN" && !trainState.completed) ? TRAIN_CFG.shipPatrolBound : 210;
+    if (ship.x > shipBound || ship.x < -shipBound) ship.vx *= -1;
 
   // 故障タイマー減衰
     if (fault.timer > 0) {
@@ -929,19 +2819,26 @@ const GNC_CFG = {
       }
     }
 
-    // LOOPモード中の墜落自動再開（6秒後に母艦から再射出）
-    if (autoMode === "LOOP" && pod.status === "CRASHED") {
+   // LOOPモード中の墜落・行動不能からの自動回収（母艦位置を保ったまま予備機をベイへ格納）
+    const isLoopStranded = pod.dockState === "FREE" && (
+      pod.status === "CRASHED" ||
+      !pod.parts.hull ||
+      !pod.parts.nozzle ||
+      (!pod.parts.rcsL && !pod.parts.rcsR) ||
+      (pod.fuel <= 0 && !pod.refueling)
+    );
+    if (autoMode === "LOOP" && isLoopStranded) {
       respawnTimer += dt;
-      if (respawnTimer > 6.0) {
-        resetSim();
-        pod.dockState = "STOWED";
-        pod.x = ship.x;
-        pod.y = ship.y + ship.bayOffsetY;
+      if (respawnTimer > LOOP_CFG.respawnWaitSec) {
+        stowPodInBay("RESERVE POD STANDBY IN BAY", LOOP_CFG.respawnStowTimer);
       }
+    } else {
+      respawnTimer = 0;
     }
 
     // プローブ＆ドローグ捕獲・引き込み格納シーケンス
     if (pod.parts.hull && pod.dockState === "STOWED") {
+      const manualLaunchCmd = pod.throttle > 0.25 || keyThrottle > 0.25 || touchLeft.value > 0.25;
       pod.x = ship.x;
       pod.y = ship.y + ship.bayOffsetY;
       pod.vx = ship.vx;
@@ -952,9 +2849,14 @@ const GNC_CFG = {
       pod.fuel = Math.min(pod.maxFuel, pod.fuel + 180 * dt);
       pod.legState.legL.crush = 0;
       pod.legState.legR.crush = 0;
+      pod.legState.legL.comp = 0;
+      pod.legState.legR.comp = 0;
       pod.parts.legL = true;
       pod.parts.legR = true;
-    if (autoMode === "OFF" && (keyThrottle > 0.25 || touchLeft.value > 0.25)) {
+      pod.parts.rcsL = true;
+      pod.parts.rcsR = true;
+      pod.parts.nozzle = true;
+      if (autoMode === "OFF" && manualLaunchCmd) {
         pod.dockState = "FREE";
         pod.dockCooldown = 2.5;
         pod.y = ship.y + ship.drogueY + 2.8;
@@ -972,25 +2874,25 @@ const GNC_CFG = {
       pod.angle += (0 - pod.angle) * Math.min(1, dt * 6.0);
       pod.omega = 0;
       pod.throttle = 0;
-     if (pod.dockProgress >= 1) {
+      if (pod.dockProgress >= 1) {
         pod.dockState = "STOWED";
         pod.status = "LANDED";
         pod.statusReason = "DOCKED AT MOTHERSHIP (REFUELED & REPAIRED)";
-        if (autoMode === "LOOP" && loopPhase === "RETURN_SHIP") {
-          loopRotatePending = true;
+        if (autoMode === "LOOP") {
+          if (loopPhase === "RETURN_SHIP") {
+            loopRotatePending = true;
+          }
           loopTimer = 0;
         }
       }
-
-
     } else if (pod.parts.hull) {
-     // 射出後の再捕獲クールダウン減衰
+      // 射出後の再捕獲クールダウン減衰
       if (pod.dockCooldown > 0) {
         pod.dockCooldown = Math.max(0, pod.dockCooldown - dt);
       }
 
-  // 母艦ドローグへの接近判定とプローブ伸長・ソフトキャプチャ（LOOP往路中は誤捕獲を防止）
-      const allowDock = autoMode !== "LOOP" || loopPhase === "RETURN_SHIP";
+      // 母艦ドローグへの接近判定とプローブ伸長・ソフトキャプチャ（LOOP往路中は誤捕獲を防止）
+      const allowDock = autoMode !== "LOOP" || loopPhase === "RETURN_SHIP" || loopPhase === "ABORT_SHIP";
       const dxShip = pod.x - ship.x;
       const dyShip = (pod.y - 1.7) - (ship.y + ship.drogueY);
       const distShip = Math.hypot(dxShip, dyShip);
@@ -1019,12 +2921,37 @@ const GNC_CFG = {
         pod.fuel = Math.max(0, pod.fuel - burn);
       }
 
-      // 緊急姿勢制御（SASバースト）または通常RCSトルク
+  // 緊急姿勢制御（非常ブローダウン最優先 / AUTO LAND用SAS / 通常RCSトルク）
       let torque = 0;
+      let emergFx = 0;
       const rcsEff = (pod.parts.rcsL ? 0.5 : 0) + (pod.parts.rcsR ? 0.5 : 0);
       pod.sasActive = false;
+      pod.emergActive = false;
+      pod.emergLatCmd = 0;
 
-      if (pod.sasTimer > 0 && pod.fuel > 0 && rcsEff > 0) {
+      if (pod.emergTimer > 0) {
+        pod.emergTimer = Math.max(0, pod.emergTimer - dt);
+        pod.emergActive = true;
+        // RCS破損や反転強スピン時でも確実に水平へ収束させる非常ブローダウン制御
+        const wrapAngle = Math.atan2(Math.sin(pod.angle), Math.cos(pod.angle));
+        pod.omega *= Math.max(0, 1 - EMERG_CFG.omegaBleed * dt);
+        const desiredCmd = Math.max(-1, Math.min(1, -wrapAngle * EMERG_CFG.angleP - pod.omega * EMERG_CFG.omegaD));
+        torque = desiredCmd * pod.rcsTorqueMax * EMERG_CFG.torqueMult;
+
+        // 目標速度マッチ（母艦近傍＝ship.vx、それ以外＝対地0）＋わずかな滑りを残す横ブレーキ
+        const refVx = (pod.emergMatchShip && ship) ? ship.vx : 0;
+        const relVx = pod.vx - refVx;
+        const uprightFactor = Math.max(0, Math.cos(wrapAngle));
+        if (Math.abs(relVx) > EMERG_CFG.latResidualVx && uprightFactor > EMERG_CFG.latMinUprightCos) {
+          const excessVx = relVx - Math.sign(relVx) * EMERG_CFG.latResidualVx;
+          const rawAccel = -Math.sign(excessVx) * Math.min(EMERG_CFG.latMaxAccel, Math.abs(excessVx) * EMERG_CFG.latGain);
+          const latAccel = rawAccel * uprightFactor;
+          emergFx = latAccel * totalMass;
+          // emergLatCmd > 0 は右ノズル強噴射（右スライド制動）、< 0 は左ノズル強噴射（左スライド制動）
+          pod.emergLatCmd = Math.max(-1, Math.min(1, -latAccel / EMERG_CFG.latMaxAccel));
+        }
+      } else if (pod.sasTimer > 0 && pod.fuel > 0 && rcsEff > 0) {
+
         pod.sasTimer = Math.max(0, pod.sasTimer - dt);
         pod.sasActive = true;
         // 最短角度へ水平立て直しPD制御
@@ -1054,8 +2981,8 @@ const GNC_CFG = {
       const dragFx = -dragCoeff * relSpd * relVx;
       const dragFy = -dragCoeff * relSpd * relVy;
 
-      // 運動方程式積分
-      const fx = Math.sin(pod.angle) * thrustForce + dragFx;
+ // 運動方程式積分
+      const fx = Math.sin(pod.angle) * thrustForce + dragFx + emergFx;
       const fy = -Math.cos(pod.angle) * thrustForce + totalMass * env.g + dragFy;
 
       pod.vx += (fx / totalMass) * dt;
@@ -1205,8 +3132,10 @@ const GNC_CFG = {
       const lookWeight = Math.max(0.12, Math.min(0.45, 1 - radarAlt / 90));
       targetCamY = pod.y * (1 - lookWeight) + gUnder.y * lookWeight;
     }
-    cam.x += (targetCamX - cam.x) * Math.min(1, dt * 5.5);
+   cam.x += (targetCamX - cam.x) * Math.min(1, dt * 5.5);
     cam.y += (targetCamY - cam.y) * Math.min(1, dt * 5.5);
+  updateTrainDrill(dt);
+    updateScenario(dt);
   }
 
 function resolvePodCollisions(mass, inertia) {
@@ -1461,10 +3390,15 @@ function resolvePodCollisions(mass, inertia) {
         pod.vy *= SETTLE_CFG.postDamp;
         pod.omega *= SETTLE_CFG.postDamp;
 
-        if (pod.status !== "LANDED") {
+       if (pod.status !== "LANDED") {
           if (pod.parts.legL && pod.parts.legR) {
             pod.status = "LANDED";
-            if (landedPadIdx !== -1) {
+            const isTrainDrillActive = currentEnvKey === "TRAIN" && autoMode === "OFF" && !trainState.completed;
+            if (isTrainDrillActive) {
+              const curStep = TRAIN_STEPS[trainState.step];
+              const cleanStepTitle = curStep ? curStep.title.replace(/^\d+\/\d+\s*/, "") : "DRILL";
+              pod.statusReason = `DRILL ${trainState.step + 1}/${TRAIN_STEPS.length}: ${cleanStepTitle}`;
+            } else if (landedPadIdx !== -1) {
               if (pod.targetPadIdx === -1 || landedPadIdx === pod.targetPadIdx) {
                 if (pod.targetPadIdx !== -1) pod.hops++;
                 pod.targetPadIdx = (landedPadIdx + 1) % pads.length;
@@ -1494,56 +3428,308 @@ function resolvePodCollisions(mass, inertia) {
     }
   }
 
-  // ワールド→スクリーン座標変換
+// ワールド→スクリーン座標変換
   function worldToScreen(wx, wy) {
     return {
-      x: canvas.width * 0.5 + (wx - cam.x) * cam.zoom,
-      y: canvas.height * 0.54 + (wy - cam.y) * cam.zoom
+      x: viewW * 0.5 + (wx - cam.x) * cam.zoom,
+      y: viewH * 0.54 + (wy - cam.y) * cam.zoom
     };
   }
 
-  // 描画処理
-  function render() {
-    const w = canvas.width;
-    const h = canvas.height;
+// 天体別の大気減光・J2000実在星座のステレオ天球投影描画
+  function renderSkyAndStars(w, h, topH, vis) {
+    const altFactor = vis.hazeMaxAlt > 0 ? Math.max(0, Math.min(1, cam.radarAlt / vis.hazeMaxAlt)) : 1;
+    const hazeNow = vis.hazeStrength * (1 - altFactor * 0.65);
 
+    // 大気のある天体では地平線付近に霞の層を重ねる
+    if (hazeNow > 0.02) {
+      const grad = ctx.createLinearGradient(0, topH, 0, h);
+      grad.addColorStop(0, "rgba(0, 0, 0, 0)");
+      grad.addColorStop(0.55, "rgba(0, 0, 0, 0)");
+      grad.addColorStop(1, vis.hazeColor);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, topH, w, h - topH);
+    }
+
+    const starMode = SKY_CFG.modes[starModeIdx];
+    if (starMode === "OFF") return;
+
+    const DEG2RAD = Math.PI / 180;
+    const latRad = vis.latDeg * DEG2RAD;
+    const sinLat = Math.sin(latRad);
+    const cosLat = Math.cos(latRad);
+    const lstRad = vis.lstHours * (Math.PI / 12);
+
+    const az0Rad = (vis.centerAzDeg + cam.x * SKY_CFG.panAzDegPerM) * DEG2RAD;
+    const el0Rad = Math.max(12, Math.min(55, vis.centerAltDeg - (cam.y - 60) * SKY_CFG.panAltDegPerM)) * DEG2RAD;
+    const sinAz0 = Math.sin(az0Rad);
+    const cosAz0 = Math.cos(az0Rad);
+    const sinEl0 = Math.sin(el0Rad);
+    const cosEl0 = Math.cos(el0Rad);
+
+  const focalPx = Math.max(SKY_CFG.minFocalPx, Math.min(SKY_CFG.maxFocalPx, Math.hypot(w, h) * SKY_CFG.focalScale));
+    const skyCenterY = topH + (h - topH) * SKY_CFG.skyCenterRatioY;
+    const rollRad = SKY_CFG.skyRollDeg * DEG2RAD;
+    const cosRoll = Math.cos(rollRad);
+    const sinRoll = Math.sin(rollRad);
+
+    // 赤経・赤緯 -> 水平座標(E,N,U) -> カメラ空間 -> ロール回転付き等角ステレオ投影
+    const projectStar = (raRad, sinDec, cosDec) => {
+      const hRad = lstRad - raRad;
+      const sinH = Math.sin(hRad);
+      const cosH = Math.cos(hRad);
+      const U = sinLat * sinDec + cosLat * cosDec * cosH;
+      if (U < SKY_CFG.minHorizonSin) return null;
+
+      const E = -cosDec * sinH;
+      const N = cosLat * sinDec - sinLat * cosDec * cosH;
+      const hx = E * cosAz0 - N * sinAz0;
+      const hz = E * sinAz0 + N * cosAz0;
+      const cy = U * cosEl0 - hz * sinEl0;
+      const cz = U * sinEl0 + hz * cosEl0;
+      if (cz <= 0.08) return null;
+
+      const px = hx * cosRoll - cy * sinRoll;
+      const py = hx * sinRoll + cy * cosRoll;
+      const k = (2 * focalPx) / (1 + cz);
+      return {
+        sx: w * 0.5 + px * k,
+        sy: skyCenterY - py * k,
+        sinAlt: U
+      };
+    };
+
+    const calcStarAlpha = (mag, sy, phase) => {
+      const magBright = Math.max(0.14, Math.min(1.0, (5.8 - mag) / 5.4));
+      const vertExt = Math.max(0, Math.min(1, (sy - topH) / Math.max(1, (h - topH) * 0.80)));
+      const atmPass = Math.max(0, 1 - hazeNow * (0.48 + 0.76 * vertExt));
+      const tw = vis.twinkle > 0
+        ? (1 - vis.twinkle * 0.5 + vis.twinkle * 0.5 * Math.sin(simTime * (3.2 + (phase % 2.4)) + phase))
+        : 1;
+      return Math.max(0, Math.min(1, (vis.starBaseVis * magBright * atmPass - hazeNow * 0.10) * tw));
+    };
+
+    // 微光背景星（無大気環境では微光星群を追加表示）
+    const bgLimit = env.airDensity <= SKY_CFG.noAtmoAirMax
+      ? BG_STARS.length
+      : Math.min(SKY_CFG.bgStarCount, BG_STARS.length);
+    for (let i = 0; i < bgLimit; i++) {
+      const s = BG_STARS[i];
+      const p = projectStar(s.raRad, s.sinDec, s.cosDec);
+      if (!p || p.sx < -4 || p.sx > w + 4 || p.sy < topH || p.sy > h) continue;
+      const alpha = calcStarAlpha(s.mag, p.sy, s.phase);
+      if (alpha < 0.03) continue;
+
+      const isExtra = i >= SKY_CFG.bgStarCount;
+      ctx.globalAlpha = alpha * (isExtra ? 0.62 : 0.80);
+      ctx.fillStyle = s.color;
+      const r = isExtra ? (s.mag < 4.4 ? 0.95 : 0.70) : (s.mag < 3.5 ? 1.1 : 0.8);
+      ctx.fillRect(p.sx - r * 0.5, p.sy - r * 0.5, r, r);
+    }
+
+    // 実在星座カタログ投影
+    const showGuide = starMode === "GUIDE";
+    ctx.font = "9px Consolas, monospace";
+    ctx.textAlign = "center";
+
+    for (let cIdx = 0; cIdx < CONSTELLATIONS.length; cIdx++) {
+      const c = CONSTELLATIONS[cIdx];
+      const pts = [];
+      let visCount = 0;
+      let onScreenCount = 0;
+      let sumX = 0;
+      let maxY = -Infinity;
+      let avgAlpha = 0;
+
+      for (let i = 0; i < c.stars.length; i++) {
+        const st = c.stars[i];
+        const proj = projectStar(st.raRad, st.sinDec, st.cosDec);
+        if (!proj) {
+          pts.push(null);
+          continue;
+        }
+        const alpha = calcStarAlpha(st.mag, proj.sy, cIdx * 3.1 + i * 1.7);
+        pts.push({ sx: proj.sx, sy: proj.sy, mag: st.mag, color: st.color, alpha });
+        visCount++;
+        avgAlpha += alpha;
+        if (proj.sx >= -120 && proj.sx <= w + 120 && proj.sy >= topH - 60 && proj.sy <= h + 60) {
+          onScreenCount++;
+          sumX += proj.sx;
+          if (proj.sy > maxY) maxY = proj.sy;
+        }
+      }
+      if (visCount < 2 || onScreenCount === 0) continue;
+      avgAlpha /= visCount;
+
+      // GUIDEモード時は薄い星座骨格線とIAU略称を投影
+      if (showGuide) {
+        const guideAlpha = Math.max(SKY_CFG.guideMinAlpha, avgAlpha * 0.85);
+        ctx.globalAlpha = guideAlpha;
+        ctx.strokeStyle = SKY_CFG.guideLineColor;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let l = 0; l < c.lines.length; l++) {
+          const a = pts[c.lines[l][0]];
+          const b = pts[c.lines[l][1]];
+          if (!a || !b) continue;
+          ctx.moveTo(a.sx, a.sy);
+          ctx.lineTo(b.sx, b.sy);
+        }
+        ctx.stroke();
+
+        const labelX = sumX / onScreenCount;
+        const labelY = Math.min(h - 14, maxY + 12);
+        if (labelX > 16 && labelX < w - 16 && labelY > topH + 10 && labelY < h - 8) {
+          ctx.fillStyle = SKY_CFG.guideLabelColor;
+          ctx.fillText(c.code, labelX, labelY);
+        }
+      }
+
+      // 星座恒星の描画（1等星は淡い十字グローを付与）
+      for (let i = 0; i < pts.length; i++) {
+        const p = pts[i];
+        if (!p || p.sx < -8 || p.sx > w + 8 || p.sy < topH || p.sy > h) continue;
+        const drawAlpha = showGuide ? Math.max(SKY_CFG.guideMinAlpha * 0.9, p.alpha) : p.alpha;
+        if (drawAlpha < 0.03) continue;
+
+        const r = Math.max(0.95, Math.min(2.6, 2.15 - p.mag * 0.34));
+        ctx.globalAlpha = drawAlpha;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.sx, p.sy, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (p.mag <= 1.35 && p.alpha > 0.25) {
+          ctx.globalAlpha = drawAlpha * 0.38;
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = 1;
+          const arm = r * 2.4;
+          ctx.beginPath();
+          ctx.moveTo(p.sx - arm, p.sy); ctx.lineTo(p.sx + arm, p.sy);
+          ctx.moveTo(p.sx, p.sy - arm); ctx.lineTo(p.sx, p.sy + arm);
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // 遠景・中景パララックス地形レイヤー描画（画面高・ズーム変動に追従しつつ星を遮蔽）
+  function renderParallaxLayer(layerPts, w, h, pX, liftFactor, fillStyle, lineStyle, lineW) {
+    if (!layerPts || layerPts.length < 2) return;
+    const hScale = 0.48 + 0.52 * Math.min(1, h / 720);
+    const vScale = Math.min(pX < 0.35 ? 3.8 : 6.2, (1.6 + cam.zoom * pX) * hScale);
+    const xScale = Math.max(2.0, cam.zoom * (0.45 + pX * 0.55));
+    const altLift = Math.max(0, PARALLAX_CFG.baseGround - cam.y);
+    const liftPx = Math.min(PARALLAX_CFG.maxLiftPx * hScale, altLift * liftFactor);
+    const anchorY = h * 0.54 + (PARALLAX_CFG.baseGround - cam.y) * cam.zoom - liftPx;
+
+    ctx.beginPath();
+    let started = false;
+    let firstX = 0;
+    let lastX = w;
+    for (let i = 0; i < layerPts.length; i++) {
+      const pt = layerPts[i];
+      const sx = w * 0.5 + (pt.x - cam.x * pX) * xScale;
+      const sy = anchorY + pt.relY * vScale;
+      if (!started) {
+        ctx.moveTo(sx, sy);
+        firstX = sx;
+        started = true;
+      } else {
+        ctx.lineTo(sx, sy);
+      }
+      lastX = sx;
+    }
+
+    // 輪郭線を先に描く前に下側を塗りつぶして星と奥のレイヤーを遮蔽
+    ctx.lineTo(lastX, h + 4);
+    ctx.lineTo(firstX, h + 4);
+    ctx.closePath();
+    ctx.fillStyle = fillStyle;
+    ctx.fill();
+
+    ctx.strokeStyle = lineStyle;
+    ctx.lineWidth = lineW;
+    ctx.beginPath();
+    for (let i = 0; i < layerPts.length; i++) {
+      const pt = layerPts[i];
+      const sx = w * 0.5 + (pt.x - cam.x * pX) * xScale;
+      const sy = anchorY + pt.relY * vScale;
+      if (i === 0) ctx.moveTo(sx, sy);
+      else ctx.lineTo(sx, sy);
+    }
+    ctx.stroke();
+  }
+
+  // 描画処理
+
+  function render() {
+    ctx.setTransform(viewDpr, 0, 0, viewDpr, 0, 0);
+    const w = viewW;
+    const h = viewH;
+    const topH = getTopbarHeight();
+
+  const vis = WORLD_VISUALS[currentEnvKey] || WORLD_VISUALS.MOON;
     ctx.fillStyle = env.skyTint;
     ctx.fillRect(0, 0, w, h);
 
-    // 背景グリッド（ズーム感と横移動速度の視覚化）
+    // 1. 大気霞グラデーション＋実在8星座・微光星描画
+    renderSkyAndStars(w, h, topH, vis);
+
+    // 2. 背景グリッド（星空を邪魔しない控えめな濃度）
     const gridStepM = cam.zoom > 10 ? 10 : 25;
-    const gridPx = gridStepM * cam.zoom;
-    ctx.strokeStyle = "rgba(55, 100, 140, 0.14)";
+    ctx.strokeStyle = "rgba(55, 100, 140, 0.10)";
     ctx.lineWidth = 1;
     const startWorldX = Math.floor((cam.x - (w * 0.6) / cam.zoom) / gridStepM) * gridStepM;
     const endWorldX = cam.x + (w * 0.6) / cam.zoom;
     ctx.beginPath();
     for (let gx = startWorldX; gx <= endWorldX; gx += gridStepM) {
       const sx = worldToScreen(gx, 0).x;
-      ctx.moveTo(sx, 48);
+      ctx.moveTo(sx, topH);
       ctx.lineTo(sx, h);
     }
     const startWorldY = Math.floor((cam.y - (h * 0.6) / cam.zoom) / gridStepM) * gridStepM;
     const endWorldY = cam.y + (h * 0.6) / cam.zoom;
     for (let gy = startWorldY; gy <= endWorldY; gy += gridStepM) {
       const sy = worldToScreen(0, gy).y;
-      if (sy > 48 && sy < h) {
+      if (sy > topH && sy < h) {
         ctx.moveTo(0, sy);
         ctx.lineTo(w, sy);
       }
     }
     ctx.stroke();
 
-    // 地形ワイヤーフレーム描画
-    ctx.strokeStyle = env.lineColor;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    for (let i = 0; i < terrain.length; i++) {
-      const p = worldToScreen(terrain[i].x, terrain[i].y);
-      if (i === 0) ctx.moveTo(p.x, p.y);
-      else ctx.lineTo(p.x, p.y);
+    // 3. 3層パララックス地形（Layer 1: 遠景 -> Layer 2: 中景 -> Layer 3: 前景当たり判定面）
+    renderParallaxLayer(bgTerrainFar, w, h, PARALLAX_CFG.farParallaxX, PARALLAX_CFG.farLiftFactor, vis.farFill, vis.farLine, 1.0);
+    renderParallaxLayer(bgTerrainMid, w, h, PARALLAX_CFG.midParallaxX, PARALLAX_CFG.midLiftFactor, vis.midFill, vis.midLine, 1.3);
+
+    // 前景シルエット遮蔽塗りつぶし＋実戦コリジョンライン
+    if (terrain.length > 1) {
+      ctx.beginPath();
+      const firstP = worldToScreen(terrain[0].x, terrain[0].y);
+      ctx.moveTo(firstP.x, firstP.y);
+      for (let i = 1; i < terrain.length; i++) {
+        const p = worldToScreen(terrain[i].x, terrain[i].y);
+        ctx.lineTo(p.x, p.y);
+      }
+      const lastP = worldToScreen(terrain[terrain.length - 1].x, terrain[terrain.length - 1].y);
+      ctx.lineTo(lastP.x, h + 4);
+      ctx.lineTo(firstP.x, h + 4);
+      ctx.closePath();
+      ctx.fillStyle = vis.foreFill;
+      ctx.fill();
+
+      ctx.strokeStyle = env.lineColor;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i < terrain.length; i++) {
+        const p = worldToScreen(terrain[i].x, terrain[i].y);
+        if (i === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      }
+      ctx.stroke();
     }
-    ctx.stroke();
 
   // 着陸パッド強調描画（往復ターゲットはシアン点滅マーカー付き）
     ctx.font = "11px Consolas, monospace";
@@ -1561,8 +3747,86 @@ function resolvePodCollisions(mass, inertia) {
 
       ctx.fillStyle = isTarget ? "#67f3ff" : "#55ffaa";
       ctx.textAlign = "center";
-      const tag = isTarget ? `[TARGET] ${pad.label}` : pad.label;
+  const tag = isTarget ? `[TARGET] ${pad.label}` : pad.label;
       ctx.fillText(tag, (p1.x + p2.x) * 0.5, p1.y + 16);
+    }
+
+  // 0:TRAIN 専用の視覚ガイド（DRILL-ZONE・目標高度ライン・ホバリング帯）
+    if (currentEnvKey === "TRAIN" && autoMode === "OFF") {
+      const activeStep = !trainState.completed ? TRAIN_STEPS[trainState.step] : null;
+
+      // 開始直後の初期案内（PAD-A下の余白に表示し、離陸・LOOP開始・STEP進行で自動消去）
+      if (activeStep && trainState.step === 0 && pod && pod.status === "LANDED" && pads[0]) {
+        const p1 = worldToScreen(pads[0].x1, pads[0].y);
+        const p2 = worldToScreen(pads[0].x2, pads[0].y);
+        const cx = (p1.x + p2.x) * 0.5;
+        const compact = w < 640;
+        const baseY = Math.min(h - (compact ? 78 : 96), p1.y + (compact ? 42 : 52));
+        const maxTextW = w - 24;
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.font = compact ? "11px Consolas, monospace" : "12px Consolas, monospace";
+        ctx.fillStyle = "rgba(103, 243, 255, 0.88)";
+        ctx.fillText("PRESS [LOOP] FOR AUTO SCREENSAVER MODE", cx, baseY, maxTextW);
+        ctx.fillStyle = "rgba(200, 230, 255, 0.78)";
+        ctx.fillText("OR FLY NOW: [W / SPACE / TOUCH] TO START TRAINING", cx, baseY + (compact ? 17 : 20), maxTextW);
+        ctx.restore();
+      }
+
+      if (trainZone) {
+        const z1 = worldToScreen(trainZone.x1, trainZone.y);
+        const z2 = worldToScreen(trainZone.x2, trainZone.y);
+        const isZoneTarget = Boolean(activeStep && activeStep.target === "DRILL_ZONE");
+        ctx.strokeStyle = isZoneTarget ? "#ffd166" : "rgba(255, 209, 102, 0.45)";
+        ctx.lineWidth = isZoneTarget ? 5 : 3;
+        ctx.beginPath();
+        ctx.moveTo(z1.x, z1.y);
+        ctx.lineTo(z2.x, z2.y);
+        ctx.stroke();
+        ctx.fillStyle = isZoneTarget ? "#ffd166" : "rgba(255, 209, 102, 0.55)";
+        ctx.textAlign = "center";
+        ctx.fillText(isZoneTarget ? `[TARGET] ${trainZone.label}` : trainZone.label, (z1.x + z2.x) * 0.5, z1.y + 16);
+      }
+
+      if (activeStep && activeStep.id === "HOP" && pads[0]) {
+        const lineY = pads[0].y - 2.35 - activeStep.minAlt;
+        const lp1 = worldToScreen(pads[0].x1 - 4, lineY);
+        const lp2 = worldToScreen(pads[0].x2 + 4, lineY);
+        const reached = trainState.peakAlt >= activeStep.minAlt;
+        ctx.strokeStyle = reached ? "#55ffaa" : "#67f3ff";
+        ctx.setLineDash([6, 4]);
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(lp1.x, lp1.y);
+        ctx.lineTo(lp2.x, lp2.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = reached ? "#55ffaa" : "#67f3ff";
+        ctx.textAlign = "center";
+        ctx.fillText(reached ? "ALT 4M OK -> TOUCH DOWN" : "TARGET ALT: 4.0M", (lp1.x + lp2.x) * 0.5, lp1.y - 6);
+      }
+
+      if (activeStep && activeStep.id === "HOVER" && pads[0]) {
+        const topY = pads[0].y - 2.35 - activeStep.bandMax;
+        const botY = pads[0].y - 2.35 - activeStep.bandMin;
+        const pTopLeft = worldToScreen(pads[0].x1 - 4, topY);
+        const pBotRight = worldToScreen(pads[0].x2 + 4, botY);
+        const inBand = cam.radarAlt >= activeStep.bandMin && cam.radarAlt <= activeStep.bandMax;
+        const doneHold = trainState.hoverTimer >= activeStep.holdSec;
+        ctx.fillStyle = doneHold
+          ? "rgba(85, 255, 170, 0.14)"
+          : (inBand ? "rgba(103, 243, 255, 0.18)" : "rgba(103, 243, 255, 0.08)");
+        ctx.strokeStyle = doneHold ? "#55ffaa" : "#67f3ff";
+        ctx.lineWidth = 1.2;
+        ctx.fillRect(pTopLeft.x, pTopLeft.y, pBotRight.x - pTopLeft.x, pBotRight.y - pTopLeft.y);
+        ctx.strokeRect(pTopLeft.x, pTopLeft.y, pBotRight.x - pTopLeft.x, pBotRight.y - pTopLeft.y);
+        ctx.fillStyle = doneHold ? "#55ffaa" : "#67f3ff";
+        ctx.textAlign = "center";
+        const holdLabel = doneHold
+          ? "HOVER OK -> LAND PAD-A"
+          : `HOVER BAND ${trainState.hoverTimer.toFixed(1)} / ${activeStep.holdSec.toFixed(1)}s`;
+        ctx.fillText(holdLabel, (pTopLeft.x + pBotRight.x) * 0.5, pTopLeft.y - 6);
+      }
     }
 
   // レーダー高度ガイド線（低高度時）
@@ -1598,26 +3862,76 @@ function resolvePodCollisions(mass, inertia) {
       ctx.setLineDash([]);
     }
 
-  // 上空の母艦（MOTHERSHIP）とドローグ漏斗のワイヤーフレーム描画
+ // 上空の母艦（MOTHERSHIP）とドローグ漏斗の描画（不透明マスクで背後の星空・グリッドを遮蔽）
     if (ship) {
       const sp = worldToScreen(ship.x, ship.y);
+      const pTop = SHIP_VISUAL_CFG.panelTopY;
+      const pBot = SHIP_VISUAL_CFG.panelBotY;
+      const pH = pBot - pTop;
       ctx.save();
       ctx.translate(sp.x, sp.y);
       ctx.scale(cam.zoom, cam.zoom);
+
+      // 1. 太陽電池パドル部の不透明マスク
+      ctx.fillStyle = SHIP_VISUAL_CFG.panelFill;
+      ctx.fillRect(-19, pTop, 6.8, pH);
+      ctx.fillRect(12.2, pTop, 6.8, pH);
+
+      // 2. 母艦フレーム本体の不透明マスク（ベイ背面含め星を完全に遮蔽）
+      ctx.fillStyle = SHIP_VISUAL_CFG.hullFill;
+      ctx.beginPath();
+      ctx.moveTo(-11, -2.2);
+      ctx.lineTo(11, -2.2);
+      ctx.lineTo(12.5, 1.2);
+      ctx.lineTo(4.0, 1.2);
+      ctx.lineTo(3.2, 3.6);
+      ctx.lineTo(1.8, 4.0);
+      ctx.lineTo(-1.8, 4.0);
+      ctx.lineTo(-3.2, 3.6);
+      ctx.lineTo(-4.0, 1.2);
+      ctx.lineTo(-12.5, 1.2);
+      ctx.closePath();
+      ctx.fill();
+
+      // 3. ドッキングベイ凹部の暗色バックプレート
+      ctx.fillStyle = SHIP_VISUAL_CFG.bayFill;
+      ctx.beginPath();
+      ctx.moveTo(-2.4, 0.2);
+      ctx.lineTo(2.4, 0.2);
+      ctx.lineTo(1.8, 4.0);
+      ctx.lineTo(-1.8, 4.0);
+      ctx.closePath();
+      ctx.fill();
+
+      // 4. 母艦フレーム＆太陽電池パドルのワイヤーフレーム輪郭
       ctx.strokeStyle = "#8fd3ff";
       ctx.lineWidth = 1.8 / cam.zoom;
       ctx.beginPath();
-      // 母艦フレーム本体とドッキングベイ凹部
       ctx.moveTo(-11, -2.2); ctx.lineTo(11, -2.2);
       ctx.lineTo(12.5, 1.2); ctx.lineTo(4.0, 1.2);
       ctx.lineTo(3.2, 3.6); ctx.lineTo(1.8, 4.0);
       ctx.moveTo(-11, -2.2); ctx.lineTo(-12.5, 1.2);
       ctx.lineTo(-4.0, 1.2); ctx.lineTo(-3.2, 3.6); ctx.lineTo(-1.8, 4.0);
-      // 太陽電池パドル風の翼
+      ctx.stroke();
+
+      ctx.lineWidth = 1.35 / cam.zoom;
+      ctx.strokeRect(-19, pTop, 6.8, pH);
+      ctx.strokeRect(12.2, pTop, 6.8, pH);
+      ctx.beginPath();
       ctx.moveTo(-12.5, -0.5); ctx.lineTo(-19, -0.5);
       ctx.moveTo(12.5, -0.5); ctx.lineTo(19, -0.5);
       ctx.stroke();
-      // ドローグ（逆ハの字漏斗）
+
+      // 5. ドローグ（逆ハの字漏斗）の不透明マスク＋輪郭
+      ctx.fillStyle = SHIP_VISUAL_CFG.bayFill;
+      ctx.beginPath();
+      ctx.moveTo(-2.1, 4.3);
+      ctx.lineTo(-0.6, 2.8);
+      ctx.lineTo(0.6, 2.8);
+      ctx.lineTo(2.1, 4.3);
+      ctx.closePath();
+      ctx.fill();
+
       ctx.strokeStyle = "#55ffaa";
       ctx.lineWidth = 1.6 / cam.zoom;
       ctx.beginPath();
@@ -1675,9 +3989,42 @@ function resolvePodCollisions(mass, inertia) {
         ctx.stroke();
       }
 
+   // 非常ブローダウン非対称噴射演出（横スライドを殺す側のノズルがより強く高圧噴射）
+      if (pod.emergActive) {
+        const latCmd = pod.emergLatCmd || 0;
+        const sides = [
+          { sign: -1, pwr: Math.max(0, -latCmd) },
+          { sign:  1, pwr: Math.max(0,  latCmd) }
+        ];
+        for (let i = 0; i < sides.length; i++) {
+          const { sign, pwr } = sides[i];
+          const len = (EMERG_CFG.plumeBaseLen + pwr * EMERG_CFG.plumeBoostLen) * (0.82 + Math.random() * 0.36);
+          const spread = 0.24 + pwr * 0.26;
+          const baseX = sign * 1.55;
+          const tipX = sign * (1.55 + len);
+
+          ctx.strokeStyle = "#ff8c5a";
+          ctx.lineWidth = (1.5 + pwr * 1.1) / cam.zoom;
+          ctx.beginPath();
+          ctx.moveTo(baseX, -0.5); ctx.lineTo(tipX, -0.5 - spread);
+          ctx.moveTo(baseX, -0.5); ctx.lineTo(tipX, -0.5 + spread);
+          ctx.stroke();
+
+          // 強い横ブレーキ噴射時のみ白熱コアジェットを重ねる
+          if (pwr > 0.2) {
+            ctx.strokeStyle = "#ffe6b8";
+            ctx.lineWidth = 1.35 / cam.zoom;
+            ctx.beginPath();
+            ctx.moveTo(baseX, -0.5);
+            ctx.lineTo(sign * (1.55 + len * 0.78), -0.5);
+            ctx.stroke();
+          }
+        }
+      }
+
       // RCS / SAS噴射ジェット描画
       const rcsVis = pod.sasActive ? (Math.random() > 0.3 ? 1 : -1) : pod.rcsInput;
-      if (Math.abs(rcsVis) > 0.05 && pod.fuel > 0) {
+      if (!pod.emergActive && Math.abs(rcsVis) > 0.05 && pod.fuel > 0) {
         ctx.strokeStyle = "#7cf6ff";
         ctx.lineWidth = 1.5 / cam.zoom;
         ctx.beginPath();
@@ -1696,8 +4043,8 @@ function resolvePodCollisions(mass, inertia) {
         ctx.stroke();
       }
 
-    // 各部位の線分描画（脚部はダンパー伸縮と塑性変形をリアルタイム反映）
-      const partOrder = ["legL", "legR", "nozzle", "rcsL", "rcsR", "hull"];
+   // 各部位の描画（不透明マスク付き本体・ノズル・RCSを描いてから外装脚部を重ねる）
+      const partOrder = ["nozzle", "rcsL", "rcsR", "hull", "legL", "legR"];
       for (const name of partOrder) {
         if (!pod.parts[name]) continue;
 
@@ -1775,6 +4122,30 @@ function resolvePodCollisions(mass, inertia) {
           continue;
         }
 
+     const maskPoly = POD_VISUAL_CFG.polys[name];
+        if (maskPoly) {
+          ctx.fillStyle = POD_VISUAL_CFG.fills[name];
+          ctx.beginPath();
+          for (let i = 0; i < maskPoly.length; i++) {
+            if (i === 0) ctx.moveTo(maskPoly[i][0], maskPoly[i][1]);
+            else ctx.lineTo(maskPoly[i][0], maskPoly[i][1]);
+          }
+          ctx.closePath();
+          ctx.fill();
+
+          if (name === "hull") {
+            const winPoly = POD_VISUAL_CFG.polys.window;
+            ctx.fillStyle = POD_VISUAL_CFG.fills.window;
+            ctx.beginPath();
+            for (let i = 0; i < winPoly.length; i++) {
+              if (i === 0) ctx.moveTo(winPoly[i][0], winPoly[i][1]);
+              else ctx.lineTo(winPoly[i][0], winPoly[i][1]);
+            }
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+
         const pts = PART_LINES[name];
         ctx.strokeStyle = name === "hull" ? "#e4f4ff" : "#ffb86c";
         ctx.lineWidth = (name === "hull" ? 1.9 : 1.5) / cam.zoom;
@@ -1794,93 +4165,8 @@ function resolvePodCollisions(mass, inertia) {
         ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.moveTo(pCenter.x, pCenter.y);
-        ctx.lineTo(pCenter.x + pod.vx * 8, pCenter.y + pod.vy * 8);
+      ctx.lineTo(pCenter.x + pod.vx * 8, pCenter.y + pod.vy * 8);
         ctx.stroke();
-      }
-
-      // 機密作業中のテレメトリ通信コールアウト吹き出し
-      if (pod.workMsg) {
-        const boxW = 212, boxH = 38;
-        const bx = pCenter.x + 28;
-        const by = pCenter.y - 68;
-
-        ctx.strokeStyle = "#55ffaa";
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.moveTo(pCenter.x + 10, pCenter.y - 18);
-        ctx.lineTo(bx, by + boxH * 0.5);
-        ctx.stroke();
-
-        ctx.fillStyle = "rgba(6, 16, 24, 0.88)";
-        ctx.fillRect(bx, by, boxW, boxH);
-        ctx.strokeRect(bx, by, boxW, boxH);
-
-        ctx.fillStyle = "#55ffaa";
-        ctx.font = "11px Consolas, monospace";
-        ctx.textAlign = "left";
-        ctx.fillText(pod.workMsg, bx + 8, by + 16);
-
-    // 作業進捗バー
-        ctx.strokeStyle = "#265947";
-        ctx.strokeRect(bx + 8, by + 24, boxW - 16, 6);
-        ctx.fillStyle = "#55ffaa";
-        ctx.fillRect(bx + 8, by + 24, (boxW - 16) * pod.workProgress, 6);
-      }
-
-      // 双方向テレメトリ・バーストコールアウト（作業吹き出し非表示時のみ描画）
-      if (!pod.workMsg && comm.active) {
-        const isPod = comm.active.from === "POD";
-        const color = isPod ? "#7ad1ff" : "#ffb86c";
-        const tag = isPod ? "TX" : "RX";
-        const label = `[${tag}] ${comm.active.text}`;
-
-        ctx.font = "11px Consolas, monospace";
-        const textW = ctx.measureText(label).width;
-        const boxW = textW + 18;
-        const boxH = 24;
-
-        let ax, ay, bx, by, drawLeader = true;
-        if (isPod) {
-          ax = pCenter.x + 12;
-          ay = pCenter.y - 16;
-          bx = pCenter.x + 28;
-          by = pCenter.y - 54;
-        } else {
-          const sp = worldToScreen(ship.x, ship.y);
-          const shipOnScreen = sp.x > 40 && sp.x < w - 40 && sp.y > 40 && sp.y < h - 40;
-          if (shipOnScreen) {
-            ax = sp.x + 18;
-            ay = sp.y + 8;
-            bx = sp.x + 36;
-            by = sp.y + 22;
-          } else {
-            // 母艦が画面外にいる場合は画面上部へ受信枠を固定表示
-            bx = w * 0.5 - boxW * 0.5;
-            by = 86;
-            drawLeader = false;
-          }
-        }
-
-        // 画面端へのはみ出し防止
-        bx = Math.max(12, Math.min(w - boxW - 12, bx));
-        by = Math.max(54, Math.min(h - boxH - 12, by));
-
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 1.2;
-        if (drawLeader) {
-          ctx.beginPath();
-          ctx.moveTo(ax, ay);
-          ctx.lineTo(bx, by + boxH * 0.5);
-          ctx.stroke();
-        }
-
-        ctx.fillStyle = "rgba(6, 16, 24, 0.88)";
-        ctx.fillRect(bx, by, boxW, boxH);
-        ctx.strokeRect(bx, by, boxW, boxH);
-
-        ctx.fillStyle = color;
-        ctx.textAlign = "left";
-        ctx.fillText(label, bx + 9, by + 16);
       }
     }
 
@@ -1912,9 +4198,514 @@ function resolvePodCollisions(mass, inertia) {
       ctx.moveTo(p.x, p.y);
       ctx.lineTo(p.x - sp.vx * 1.8, p.y - sp.vy * 1.8);
     }
+   ctx.stroke();
+
+ renderHUD(w, h);
+   renderTrainDrillOverlay(w, h);
+    renderScenarioOverlay(w, h);
+    renderCommsOverlay(w, h);
+  }
+
+  // 通信・作業コールアウトの重なり回避設定
+  const COMM_UI_CFG = {
+    edgePad: 10,
+    bannerGap: 8,
+    workBoxMaxW: 212,
+    workBoxH: 38,
+    commBoxH: 24,
+    commPadX: 18,
+    fontDesktop: 11,
+    fontMobile: 10,
+    podGapX: 24,
+    podGapY: 42,
+    shipGapX: 30,
+    shipGapY: 18,
+    leaderMaxDist: 220,
+    bgAlpha: 0.92
+  };
+
+  function getTopBannerBottom(w, topH, mobileMode) {
+    if (mobileMode) {
+      const stripOffset = typeof MOBILE_HUD_CFG !== "undefined"
+        ? (MOBILE_HUD_CFG.stripTopGap + MOBILE_HUD_CFG.stripH)
+        : 50;
+      let y = topH + stripOffset;
+      if (pod.status !== "FLYING") y += 36;
+      if (fault.type) y += 20;
+      return y + COMM_UI_CFG.bannerGap;
+    }
+    let y = topH + 8;
+    if (pod.parts.hull && pod.targetPadIdx >= 0 && pads[pod.targetPadIdx]) {
+      y = Math.max(y, 76);
+    }
+    if (pod.status !== "FLYING") {
+      y = Math.max(y, 122);
+    }
+    if (fault.type) {
+      y = Math.max(y, 144);
+    }
+    return y + COMM_UI_CFG.bannerGap;
+  }
+
+  function getHudBlockedRects(w, h, topH, mobileMode, bannerBottom) {
+    const rects = [];
+    if (mobileMode) {
+      rects.push({ x: 0, y: 0, w, h: bannerBottom });
+    } else {
+      // PC左右HUDパネル・中央バナー帯・下部RCSバー
+      rects.push({ x: 10, y: topH + 8, w: 252, h: 162 });
+      rects.push({ x: w - 228, y: topH + 8, w: 218, h: 104 });
+      const centerW = Math.min(540, Math.max(0, w - 496));
+      if (centerW > 0 && bannerBottom > topH) {
+        rects.push({ x: w * 0.5 - centerW * 0.5, y: topH, w: centerW, h: bannerBottom - topH });
+      }
+      rects.push({ x: w * 0.5 - 120, y: h - 56, w: 240, h: 46 });
+    }
+    if (autoLandHitBox.w > 0 && autoLandHitBox.h > 0) {
+      rects.push({
+        x: autoLandHitBox.x - 4,
+        y: autoLandHitBox.y - 4,
+        w: autoLandHitBox.w + 8,
+        h: autoLandHitBox.h + 8
+      });
+    }
+  const hasBottomLeftBox = (autoMode === "OFF" && currentEnvKey === "TRAIN") ||
+    ((autoMode === "OFF" || autoMode === "LOOP") && Boolean(getActiveScenario()));
+    if (hasBottomLeftBox) {
+      const compact = w < 640;
+      const extraH = scenarioState.quickStarVisible
+        ? (compact ? SCENARIO_CFG.quickBtnExtraHMobile : SCENARIO_CFG.quickBtnExtraHDesktop)
+        : 0;
+      const dw = compact ? Math.min(SCENARIO_CFG.boxMaxWMobile, w - 16) : SCENARIO_CFG.boxMaxWDesktop;
+      const dh = (compact ? SCENARIO_CFG.boxHMobile : SCENARIO_CFG.boxHDesktop) + extraH;
+      const dx = compact ? 8 : 14;
+      const dy = h - dh - (compact ? 10 : 14);
+      rects.push({ x: dx - 4, y: dy - 4, w: dw + 8, h: dh + 8 });
+    }
+    return rects;
+  }
+
+  function rectsOverlap(a, b) {
+    return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  }
+
+  function placeCalloutBox(candidates, boxW, boxH, w, h, topH, blockedRects) {
+    const pad = COMM_UI_CFG.edgePad;
+    const minY = topH + 6;
+    const maxY = Math.max(minY, h - boxH - pad);
+    const maxX = Math.max(pad, w - boxW - pad);
+
+    let best = null;
+    for (let i = 0; i < candidates.length; i++) {
+      const cand = candidates[i];
+      const bx = Math.max(pad, Math.min(maxX, cand.x));
+      const by = Math.max(minY, Math.min(maxY, cand.y));
+      const box = { x: bx, y: by, w: boxW, h: boxH };
+      let hit = false;
+      for (let j = 0; j < blockedRects.length; j++) {
+        if (rectsOverlap(box, blockedRects[j])) {
+          hit = true;
+          break;
+        }
+      }
+      if (!hit) {
+        return { x: bx, y: by, leader: Boolean(cand.leader) };
+      }
+      if (!best) {
+        best = { x: bx, y: by, leader: Boolean(cand.leader) };
+      }
+    }
+    return best;
+  }
+
+  function renderCommsOverlay(w, h) {
+    if (!pod.workMsg && !comm.active) return;
+
+    const mobileMode = typeof isMobileHud === "function" && isMobileHud();
+    const topH = typeof getTopbarHeight === "function" ? getTopbarHeight() : 48;
+    const bannerBottom = getTopBannerBottom(w, topH, mobileMode);
+    const blocked = getHudBlockedRects(w, h, topH, mobileMode, bannerBottom);
+    const bgStyle = `rgba(6, 16, 24, ${COMM_UI_CFG.bgAlpha})`;
+
+    // 1. 機密作業中のテレメトリ吹き出し（HUD・バナーを自動回避）
+    if (pod.parts.hull && pod.workMsg) {
+      const pCenter = worldToScreen(pod.x, pod.y);
+      const boxW = Math.min(COMM_UI_CFG.workBoxMaxW, w - COMM_UI_CFG.edgePad * 2);
+      const boxH = COMM_UI_CFG.workBoxH;
+      const pos = placeCalloutBox([
+        { x: pCenter.x + COMM_UI_CFG.podGapX, y: pCenter.y - COMM_UI_CFG.podGapY - boxH * 0.5, leader: true },
+        { x: pCenter.x - COMM_UI_CFG.podGapX - boxW, y: pCenter.y - COMM_UI_CFG.podGapY - boxH * 0.5, leader: true },
+        { x: pCenter.x + COMM_UI_CFG.podGapX, y: pCenter.y + 18, leader: true },
+        { x: pCenter.x - COMM_UI_CFG.podGapX - boxW, y: pCenter.y + 18, leader: true },
+        { x: w * 0.5 - boxW * 0.5, y: bannerBottom, leader: false }
+      ], boxW, boxH, w, h, topH, blocked);
+
+      const ax = pCenter.x + (pos.x + boxW * 0.5 >= pCenter.x ? 10 : -10);
+      const ay = pCenter.y - 16;
+      const lx = pos.x + boxW * 0.5 >= pCenter.x ? pos.x : pos.x + boxW;
+      const ly = pos.y + boxH * 0.5;
+
+      ctx.strokeStyle = "#55ffaa";
+      ctx.lineWidth = 1.2;
+      if (pos.leader && Math.hypot(lx - ax, ly - ay) <= COMM_UI_CFG.leaderMaxDist) {
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(lx, ly);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = bgStyle;
+      ctx.fillRect(pos.x, pos.y, boxW, boxH);
+      ctx.strokeRect(pos.x, pos.y, boxW, boxH);
+
+      ctx.fillStyle = "#55ffaa";
+      ctx.font = `${mobileMode ? COMM_UI_CFG.fontMobile : COMM_UI_CFG.fontDesktop}px Consolas, monospace`;
+      ctx.textAlign = "left";
+      ctx.fillText(pod.workMsg, pos.x + 8, pos.y + 16, boxW - 16);
+
+      ctx.strokeStyle = "#265947";
+      ctx.strokeRect(pos.x + 8, pos.y + 24, boxW - 16, 6);
+      ctx.fillStyle = "#55ffaa";
+      ctx.fillRect(pos.x + 8, pos.y + 24, (boxW - 16) * pod.workProgress, 6);
+      return;
+    }
+
+    // 2. 双方向バースト通信・教官通信コールアウト（墜落後も母艦・管制側を表示）
+    if (!comm.active) return;
+    const isPod = comm.active.from === "POD";
+    if (isPod && !pod.parts.hull) return;
+
+    const color = isPod ? "#7ad1ff" : "#ffb86c";
+    const tag = isPod ? "TX" : "RX";
+    const label = `[${tag}] ${comm.active.text}`;
+    const fontPx = mobileMode ? COMM_UI_CFG.fontMobile : COMM_UI_CFG.fontDesktop;
+
+    ctx.font = `${fontPx}px Consolas, monospace`;
+    const boxW = Math.min(w - COMM_UI_CFG.edgePad * 2, ctx.measureText(label).width + COMM_UI_CFG.commPadX);
+    const boxH = COMM_UI_CFG.commBoxH;
+
+    let ax = w * 0.5;
+    let ay = bannerBottom;
+    let candidates = [{ x: w * 0.5 - boxW * 0.5, y: bannerBottom, leader: false }];
+
+    if (isPod) {
+      const pCenter = worldToScreen(pod.x, pod.y);
+      ax = pCenter.x;
+      ay = pCenter.y - 16;
+      candidates = [
+        { x: pCenter.x + COMM_UI_CFG.podGapX, y: pCenter.y - COMM_UI_CFG.podGapY, leader: true },
+        { x: pCenter.x - COMM_UI_CFG.podGapX - boxW, y: pCenter.y - COMM_UI_CFG.podGapY, leader: true },
+        { x: pCenter.x + COMM_UI_CFG.podGapX, y: pCenter.y + 18, leader: true },
+        { x: pCenter.x - COMM_UI_CFG.podGapX - boxW, y: pCenter.y + 18, leader: true },
+        { x: w * 0.5 - boxW * 0.5, y: bannerBottom, leader: false }
+      ];
+    } else if (ship) {
+      const sp = worldToScreen(ship.x, ship.y);
+      const shipOnScreen = sp.x > 40 && sp.x < w - 40 && sp.y > topH + 16 && sp.y < h - 40;
+      if (shipOnScreen) {
+        ax = sp.x;
+        ay = sp.y + 8;
+        candidates = [
+          { x: sp.x + COMM_UI_CFG.shipGapX, y: sp.y + COMM_UI_CFG.shipGapY, leader: true },
+          { x: sp.x - COMM_UI_CFG.shipGapX - boxW, y: sp.y + COMM_UI_CFG.shipGapY, leader: true },
+          { x: sp.x + COMM_UI_CFG.shipGapX, y: sp.y - boxH - 12, leader: true },
+          { x: w * 0.5 - boxW * 0.5, y: bannerBottom, leader: false }
+        ];
+      }
+    }
+
+    const pos = placeCalloutBox(candidates, boxW, boxH, w, h, topH, blocked);
+    const anchorX = ax + (pos.x + boxW * 0.5 >= ax ? 14 : -14);
+    const lx = pos.x + boxW * 0.5 >= ax ? pos.x : pos.x + boxW;
+    const ly = pos.y + boxH * 0.5;
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.2;
+    if (pos.leader && Math.hypot(lx - anchorX, ly - ay) <= COMM_UI_CFG.leaderMaxDist) {
+      ctx.beginPath();
+      ctx.moveTo(anchorX, ay);
+      ctx.lineTo(lx, ly);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = bgStyle;
+    ctx.fillRect(pos.x, pos.y, boxW, boxH);
+    ctx.strokeRect(pos.x, pos.y, boxW, boxH);
+
+    ctx.fillStyle = color;
+    ctx.textAlign = "left";
+    ctx.fillText(label, pos.x + 9, pos.y + 16, boxW - 18);
+  }
+
+function renderTrainDrillOverlay(w, h) {
+    if (currentEnvKey !== "TRAIN" || autoMode !== "OFF") return;
+    const compact = w < 640;
+    const boxW = compact ? Math.min(TRAIN_BTN_CFG.boxMaxWMobile, w - 16) : TRAIN_BTN_CFG.boxMaxWDesktop;
+    const boxH = compact ? TRAIN_BTN_CFG.boxHMobile : TRAIN_BTN_CFG.boxHDesktop;
+    const bx = compact ? 8 : 14;
+    const by = h - boxH - (compact ? 10 : 14);
+
+    ctx.fillStyle = "rgba(6, 13, 22, 0.84)";
+    ctx.strokeStyle = trainState.completed ? "#55ffaa" : "#3a7ca5";
+    ctx.lineWidth = 1;
+    ctx.fillRect(bx, by, boxW, boxH);
+    ctx.strokeRect(bx, by, boxW, boxH);
+
+    ctx.textAlign = "left";
+    ctx.font = compact ? "10px Consolas, monospace" : "11px Consolas, monospace";
+    if (trainState.completed) {
+      ctx.fillStyle = "#55ffaa";
+      ctx.fillText("DRILL QUALIFICATION: COMPLETE", bx + 8, by + 16, boxW - 16);
+      ctx.fillStyle = "#c8e6ff";
+      ctx.fillText("SELECT 1:MOON - 4:HEAVY TO DEPLOY", bx + 8, by + (compact ? 32 : 36), boxW - 16);
+      return;
+    }
+
+    const st = TRAIN_STEPS[trainState.step];
+    const cleanTitle = st.title.replace(/^\d+\/\d+\s*/, "");
+    const modeTag = st.tiltLock ? " [LEVEL-LOCK]" : (assistEnabled ? " [ASSIST]" : " [RAW]");
+    ctx.fillStyle = "#67f3ff";
+    ctx.fillText(`DRILL ${trainState.step + 1}/${TRAIN_STEPS.length} ${cleanTitle}${modeTag}`, bx + 8, by + 16, boxW - 16);
+
+    let detailText = st.brief;
+    if (st.id === "SYS_CHECK") {
+      const sTxt = trainState.starChecked ? "STAR:OK" : (compact ? "STAR:TAP[STAR]" : "STAR:[C]/BTN");
+      const lTxt = trainState.logChecked
+        ? "LOG:OK"
+        : (trainState.logOpened ? "LOG:CLOSE" : (compact ? "LOG:TAP[LOG]" : "LOG:[L]/BTN"));
+      detailText = `${sTxt} | ${lTxt}`;
+    } else if (st.id === "PAD_B" && st.requireFault) {
+      const fTxt = (fault && fault.type) ? `FAULT:ON (${fault.timer.toFixed(0)}s)` : "TAP [INJECT FAULT]";
+      detailText = `${fTxt} -> LAND PAD-B`;
+    } else if (st.id === "EMERG") {
+      if (!trainState.emergTested) {
+        const altOk = cam.radarAlt >= TRAIN_BTN_CFG.emergMinAlt;
+        detailText = altOk
+          ? (compact ? "TAP [EMERG] NOW" : "PRESS [EMERG (E)] NOW")
+          : `CLIMB ${Math.round(cam.radarAlt)}/${TRAIN_BTN_CFG.emergMinAlt}m -> [EMERG]`;
+      } else {
+        detailText = compact ? "EMERG OK -> TAP [RETRY]" : "EMERG OK -> PRESS [RETRY (R)]";
+      }
+    } else if (trainState.lastGrade) {
+      detailText = `${st.brief} | LAST:${trainState.lastGrade}`;
+    }
+
+    ctx.fillStyle = "#c8e6ff";
+    ctx.fillText(detailText, bx + 8, by + (compact ? 32 : 36), boxW - 16);
+  }
+
+// スマホ縦横専用のスリム2行テレメトリ帯描画（PC表示には干渉しない）
+  function renderMobileHUD(w, h, deg, vsSafe, attSafe) {
+    const cfg = MOBILE_HUD_CFG;
+    const isNarrow = w < cfg.narrowW;
+    const topH = getTopbarHeight();
+    const stripX = cfg.marginX;
+    const stripY = topH + cfg.stripTopGap;
+    const stripW = w - cfg.marginX * 2;
+    const stripH = cfg.stripH;
+    const fuelColW = isNarrow ? cfg.fuelColNarrow : cfg.fuelColWide;
+    const leftMaxX = stripX + stripW - fuelColW - cfg.padX - 6;
+
+    const fmtSigned = (v) => {
+      const n = Math.round(v);
+      return (n >= 0 ? "+" : "") + n;
+    };
+    const drawSegRow = (segs, startX, y, maxRightX, gap) => {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(startX, stripY, Math.max(0, maxRightX - startX), stripH);
+      ctx.clip();
+      ctx.textAlign = "left";
+      let cx = startX;
+      for (let i = 0; i < segs.length; i++) {
+        ctx.fillStyle = segs[i].color;
+        ctx.fillText(segs[i].text, cx, y);
+        cx += ctx.measureText(segs[i].text).width + gap;
+      }
+      ctx.restore();
+    };
+
+    // 上端2行テレメトリ帯ベース
+    ctx.fillStyle = "rgba(6, 13, 22, 0.84)";
+    ctx.strokeStyle = "#1f3d5a";
+    ctx.lineWidth = 1;
+    ctx.fillRect(stripX, stripY, stripW, stripH);
+    ctx.strokeRect(stripX, stripY, stripW, stripH);
+
+    const fontPx = isNarrow ? 10 : 11;
+    const segGap = isNarrow ? 5 : 9;
+    ctx.font = `${fontPx}px Consolas, monospace`;
+
+    // 1行目: 環境 / 対地高度 / 垂直・水平速度 / 姿勢角
+    const altStr = cam.radarAlt < 100 ? cam.radarAlt.toFixed(1) : cam.radarAlt.toFixed(0);
+    const vySign = pod.vy >= 0 ? "+" : "";
+    const vxSign = pod.vx >= 0 ? "+" : "";
+    const degSign = deg >= 0 ? "+" : "";
+    const angStr = isNarrow ? deg.toFixed(0) : deg.toFixed(1);
+    drawSegRow([
+      { text: currentEnvKey, color: "#5ce1e6" },
+      { text: `ALT:${altStr}`, color: "#c8e6ff" },
+      { text: `V:${vySign}${pod.vy.toFixed(1)}`, color: vsSafe ? "#7effb2" : "#ff6b6b" },
+      { text: `H:${vxSign}${pod.vx.toFixed(1)}`, color: Math.abs(pod.vx) < 2.0 ? "#c8e6ff" : "#ffd27d" },
+      { text: `ANG:${degSign}${angStr}d`, color: attSafe ? "#7effb2" : "#ff6b6b" }
+    ], stripX + cfg.padX, stripY + 16, leftMaxX, segGap);
+
+    // 2行目: 母艦相対座標 (+X=右, +Y=上) ＋ 接近時相対速度 / 目的地相対座標 / 風速
+    const shipDx = ship.x - pod.x;
+    const shipDy = pod.y - (ship.y + ship.drogueY);
+    const shipDist = Math.hypot(shipDx, shipDy);
+    const relShipSpd = Math.hypot(pod.vx - ship.vx, pod.vy);
+
+    const row2 = [
+      { text: `SHP:${fmtSigned(shipDx)},${fmtSigned(shipDy)}`, color: "#8fd3ff" }
+    ];
+    if (shipDist < cfg.shipRelRange && pod.dockState === "FREE") {
+      row2.push({
+        text: `R:${relShipSpd.toFixed(1)}`,
+        color: relShipSpd < cfg.shipRelSafeSpd ? "#55ffaa" : "#ff6b6b"
+      });
+    }
+
+    const headingShip = autoMode === "SHIP" ||
+      (autoMode === "LOOP" && (loopPhase === "RETURN_SHIP" || loopPhase === "ABORT_SHIP"));
+    if (headingShip) {
+      row2.push({ text: "TGT:SHP", color: "#55ffaa" });
+    } else if (pads.length > 0) {
+      let tIdx = (pod.targetPadIdx >= 0 && pads[pod.targetPadIdx]) ? pod.targetPadIdx : 0;
+      if (pod.targetPadIdx < 0) {
+        let bestDist = Infinity;
+        for (let i = 0; i < pads.length; i++) {
+          const d = Math.abs((pads[i].x1 + pads[i].x2) * 0.5 - pod.x);
+          if (d < bestDist) { bestDist = d; tIdx = i; }
+        }
+      }
+      const tPad = pads[tIdx];
+      const padTag = tIdx === 0 ? "A" : "B";
+      const tgtDx = (tPad.x1 + tPad.x2) * 0.5 - pod.x;
+      const tgtDy = (pod.y + 2.35) - tPad.y;
+      const tgtPrefix = isNarrow ? `P${padTag}` : `TGT(${padTag})`;
+      row2.push({
+        text: `${tgtPrefix}:${fmtSigned(tgtDx)},${fmtSigned(tgtDy)}`,
+        color: "#55ffaa"
+      });
+    }
+
+    if (env.windMean !== 0 || env.windGust !== 0) {
+      row2.push({
+        text: `W:${windNow >= 0 ? "+" : ""}${windNow.toFixed(1)}`,
+        color: "#ffd27d"
+      });
+    }
+    drawSegRow(row2, stripX + cfg.padX, stripY + 37, leftMaxX, segGap);
+
+    // 右専用カラム: 燃料数値・燃料バー・極細推力バー・脚/スパイク状態
+    const rx = stripX + stripW - fuelColW - cfg.padX;
+    ctx.strokeStyle = "rgba(31, 61, 90, 0.7)";
+    ctx.beginPath();
+    ctx.moveTo(rx - 5, stripY + 5);
+    ctx.lineTo(rx - 5, stripY + stripH - 5);
     ctx.stroke();
 
-    renderHUD(w, h);
+    const fuelRatio = pod.fuel / pod.maxFuel;
+    const fuelPct = Math.round(fuelRatio * 100);
+    ctx.textAlign = "left";
+    ctx.fillStyle = pod.refueling ? "#55ffaa" : (fuelRatio > 0.22 ? "#c8e6ff" : "#ff6b6b");
+    const fuelLabel = pod.refueling ? `REF ${fuelPct}%` : `FUEL ${fuelPct}%`;
+    ctx.fillText(fuelLabel, rx, stripY + 12, fuelColW);
+
+    // 燃料バー（上）＋極細推力バー（下）
+    ctx.strokeStyle = "#2b4f73";
+    ctx.strokeRect(rx, stripY + 15, fuelColW, 5);
+    ctx.fillStyle = fuelRatio > 0.22 ? "#4ad8eb" : "#ff6b6b";
+    ctx.fillRect(rx, stripY + 15, fuelColW * fuelRatio, 5);
+
+    ctx.fillStyle = "rgba(255, 174, 66, 0.18)";
+    ctx.fillRect(rx, stripY + 22, fuelColW, 3);
+    ctx.fillStyle = "#ffae42";
+    ctx.fillRect(rx, stripY + 22, fuelColW * pod.throttle, 3);
+
+    const legLPct = pod.parts.legL ? Math.round((1 - pod.legState.legL.crush / pod.legState.legL.maxStroke) * 100) : 0;
+    const legRPct = pod.parts.legR ? Math.round((1 - pod.legState.legR.crush / pod.legState.legR.maxStroke) * 100) : 0;
+    const spikeActive = pod.legState.legL.spikeExt > 0.5 || pod.legState.legR.spikeExt > 0.5;
+    const spikeTag = env.iceSpikes ? (spikeActive ? "+S" : "+A") : "";
+    ctx.fillStyle = (legLPct < 35 || legRPct < 35) ? "#ff6b6b" : "#7ad1ff";
+    ctx.fillText(`L${legLPct} R${legRPct}${spikeTag}`, rx, stripY + 39, fuelColW);
+
+    // AUTO LAND バッジ（手動飛行中または作動中のみ右下へコンパクト表示）
+    const charges = getAutoLandCharges();
+    const showAutoBtn = pod.autoLandActive ||
+      (autoMode === "OFF" && pod.parts.hull && pod.dockState === "FREE" &&
+       pod.status !== "CRASHED" && pod.status !== "LANDED");
+    if (showAutoBtn) {
+      const abx = w - cfg.autoBtnW - cfg.autoBtnMargin;
+      const aby = h - cfg.autoBtnH - cfg.autoBtnMargin - 4;
+      const canAuto = !pod.autoLandActive && charges > 0;
+      ctx.fillStyle = pod.autoLandActive ? "rgba(85, 255, 170, 0.20)" : (canAuto ? "rgba(18, 46, 72, 0.88)" : "rgba(12, 18, 26, 0.72)");
+      ctx.strokeStyle = pod.autoLandActive ? "#55ffaa" : (canAuto ? "#67f3ff" : "#324b63");
+      ctx.fillRect(abx, aby, cfg.autoBtnW, cfg.autoBtnH);
+      ctx.strokeRect(abx, aby, cfg.autoBtnW, cfg.autoBtnH);
+      ctx.fillStyle = pod.autoLandActive ? "#55ffaa" : (canAuto ? "#67f3ff" : "#6c87a3");
+      ctx.textAlign = "center";
+      ctx.font = "10px Consolas, monospace";
+      ctx.fillText(
+        pod.autoLandActive ? "AUTO LAND: ON" : `AUTO LAND (${charges})`,
+        abx + cfg.autoBtnW * 0.5,
+        aby + 18,
+        cfg.autoBtnW - 8
+      );
+      autoLandHitBox = { x: abx, y: aby, w: cfg.autoBtnW, h: cfg.autoBtnH };
+    } else {
+      autoLandHitBox = { x: 0, y: 0, w: 0, h: 0 };
+    }
+
+    // スマホ仮想スティック描画（タッチ中のみ）
+    if (touchLeft.id !== null) {
+      ctx.strokeStyle = "rgba(255, 174, 66, 0.65)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(touchLeft.startX, touchLeft.startY, 44, 0, Math.PI * 2);
+      ctx.moveTo(touchLeft.startX, touchLeft.startY);
+      ctx.lineTo(touchLeft.startX, touchLeft.curY);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(touchLeft.startX, touchLeft.curY, 14, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    if (touchRight.id !== null) {
+      ctx.strokeStyle = "rgba(103, 243, 255, 0.65)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(touchRight.startX, touchRight.startY, 44, 0, Math.PI * 2);
+      ctx.moveTo(touchRight.startX, touchRight.startY);
+      ctx.lineTo(touchRight.curX, touchRight.startY);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(touchRight.curX, touchRight.startY, 14, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // 結果バナー・故障バナー（テレメトリ帯の直下へ重なりなく配置）
+    let nextBannerY = stripY + stripH + 18;
+    if (pod.status !== "FLYING") {
+      ctx.textAlign = "center";
+      ctx.font = "bold 13px Consolas, monospace";
+      ctx.fillStyle = pod.status === "LANDED" ? "#55ffaa" : (pod.status === "DAMAGED" ? "#ffd27d" : "#ff6b6b");
+      ctx.fillText(`[ ${pod.status} : ${pod.statusReason} ]`, w * 0.5, nextBannerY, w - 16);
+      ctx.font = "10px Consolas, monospace";
+      ctx.fillStyle = "#c8e6ff";
+      const subMsg = pod.status === "CRASHED"
+        ? "TAP [RETRY] TO LAUNCH AGAIN"
+        : "SLIDE LEFT UP TO TAKE OFF";
+      ctx.fillText(subMsg, w * 0.5, nextBannerY + 14, w - 16);
+      nextBannerY += 32;
+    }
+
+    if (fault.type && Math.floor(simTime * 5) % 2 === 0) {
+      ctx.textAlign = "center";
+      ctx.font = "bold 11px Consolas, monospace";
+      ctx.fillStyle = "#ff6b6b";
+      ctx.fillText(`[ ${fault.msg} ]`, w * 0.5, nextBannerY, w - 16);
+    }
   }
 
   // テレメトリ計器と仮想スティックUI描画
@@ -1924,6 +4715,11 @@ function resolvePodCollisions(mass, inertia) {
     const deg = (Math.atan2(Math.sin(pod.angle), Math.cos(pod.angle)) * 180 / Math.PI);
     const vsSafe = Math.abs(pod.vy) <= 3.6;
     const attSafe = Math.abs(deg) <= 12;
+
+    if (isMobileHud()) {
+      renderMobileHUD(w, h, deg, vsSafe, attSafe);
+      return;
+    }
 
     ctx.textAlign = "left";
     ctx.font = "12px Consolas, monospace";
@@ -1936,11 +4732,11 @@ function resolvePodCollisions(mass, inertia) {
     ctx.fillRect(panelX, panelY, 244, 154);
     ctx.strokeRect(panelX, panelY, 244, 154);
 
-    ctx.fillStyle = "#5ce1e6";
+   ctx.fillStyle = "#5ce1e6";
     ctx.fillText(env.name, panelX + 10, panelY + 20);
 
-  ctx.fillStyle = "#c8e6ff";
-    ctx.fillText(`WIND  : ${windNow >= 0 ? "+" : ""}${windNow.toFixed(1)} m/s | g=${env.g}`, panelX + 10, panelY + 130);
+    ctx.fillStyle = "#c8e6ff";
+    ctx.fillText(`ALT   : ${cam.radarAlt.toFixed(1).padStart(6, " ")} m`, panelX + 10, panelY + 40);
 
     const legLPct = pod.parts.legL ? Math.round((1 - pod.legState.legL.crush / pod.legState.legL.maxStroke) * 100) : 0;
     const legRPct = pod.parts.legR ? Math.round((1 - pod.legState.legR.crush / pod.legState.legR.maxStroke) * 100) : 0;
@@ -1985,13 +4781,15 @@ function resolvePodCollisions(mass, inertia) {
     ctx.fillRect(gx + 10, gy + 60, 190 * pod.throttle, 10);
 
  const charges = getAutoLandCharges();
-    const podStateLabel = !pod.parts.hull
+  const podStateLabel = !pod.parts.hull
       ? "LOST"
-      : pod.autoLandActive
-        ? "AUTO-LANDING"
-        : pod.status;
+      : pod.emergActive
+        ? "EMERG-BLOWDOWN"
+        : pod.autoLandActive
+          ? "AUTO-LANDING"
+          : pod.status;
 
-    ctx.fillStyle = pod.autoLandActive ? "#55ffaa" : (pod.sasActive ? "#67f3ff" : "#9ec5e8");
+    ctx.fillStyle = pod.emergActive ? "#ff8c5a" : (pod.autoLandActive ? "#55ffaa" : (pod.sasActive ? "#67f3ff" : "#9ec5e8"));
     ctx.fillText(`POD   : ${podStateLabel} | AUTO:${charges} [G]`, gx + 10, gy + 86);
 
     // クリック／タップ可能な AUTO LAND バッジ（HUD右下）
@@ -2098,12 +4896,16 @@ function resolvePodCollisions(mass, inertia) {
   }
 
   // --- イベントリスナー設定 ---
-  window.addEventListener("keydown", (e) => {
+ window.addEventListener("keydown", (e) => {
     keys[e.code] = true;
-   if (e.code === "KeyR") resetSim();
+    if (e.code === "KeyR") manualReset();
     if (e.code === "KeyE") triggerSAS();
-    if (e.code === "KeyG") triggerAutoLand();
+  if (e.code === "KeyG") triggerAutoLand();
+   if (e.code === "KeyF") toggleAssist();
+  if (e.code === "KeyC") toggleStarMode();
+    if (e.code === "KeyL") toggleScenarioModal();
   });
+
   window.addEventListener("keyup", (e) => {
     keys[e.code] = false;
   });
@@ -2134,13 +4936,7 @@ function resolvePodCollisions(mass, inertia) {
     if (e.button === 0) {
       mouseState.dragging = true;
       mouseState.dragStartX = e.clientX;
-      mouseState.x = e.clientX;
-      // 右半分ダブルクリックでも緊急SAS発動
-      const now = performance.now();
-      if (e.clientX > canvas.width * 0.5 && now - mouseState.lastClickRightTime < 280) {
-        triggerSAS();
-      }
-      if (e.clientX > canvas.width * 0.5) mouseState.lastClickRightTime = now;
+     mouseState.x = e.clientX;
     }
   });
   window.addEventListener("mouseup", () => {
@@ -2149,23 +4945,25 @@ function resolvePodCollisions(mass, inertia) {
   canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 
   // スマホマルチタッチ（左半分＝バネ復帰スロットル、右半分＝RCS＋ダブルタップSAS）
-  canvas.addEventListener("touchstart", (e) => {
+canvas.addEventListener("touchstart", (e) => {
     e.preventDefault();
     const now = performance.now();
+    const topH = getTopbarHeight();
     for (const t of e.changedTouches) {
-      if (t.clientY <= 48) continue;
-      if (t.clientX < canvas.width * 0.5 && touchLeft.id === null) {
+      if (t.clientY <= topH) continue;
+      if (t.clientX >= autoLandHitBox.x && t.clientX <= autoLandHitBox.x + autoLandHitBox.w &&
+          t.clientY >= autoLandHitBox.y && t.clientY <= autoLandHitBox.y + autoLandHitBox.h) {
+        triggerAutoLand();
+        continue;
+      }
+      if (t.clientX < viewW * 0.5 && touchLeft.id === null) {
         touchLeft.id = t.identifier;
         touchLeft.startX = t.clientX;
         touchLeft.startY = t.clientY;
         touchLeft.curX = t.clientX;
         touchLeft.curY = t.clientY;
         touchLeft.value = 0;
-      } else if (t.clientX >= canvas.width * 0.5 && touchRight.id === null) {
-        if (now - touchRight.lastTapTime < 300) {
-          triggerSAS();
-        }
-        touchRight.lastTapTime = now;
+    } else if (t.clientX >= viewW * 0.5 && touchRight.id === null) {
         touchRight.id = t.identifier;
         touchRight.startX = t.clientX;
         touchRight.startY = t.clientY;
@@ -2214,7 +5012,20 @@ function updateEnvButtons() {
     });
   }
 
-// UIボタン処理
+const btnAssist = document.getElementById("btnAssist");
+  function updateAssistButton() {
+    if (!btnAssist) return;
+    btnAssist.textContent = assistEnabled ? "[ASSIST: ON]" : "[ASSIST: OFF]";
+    btnAssist.classList.toggle("active", assistEnabled);
+  }
+  function toggleAssist() {
+    assistEnabled = !assistEnabled;
+    updateAssistButton();
+  }
+  if (btnAssist) btnAssist.addEventListener("click", toggleAssist);
+  updateAssistButton();
+
+  // UIボタン処理
   document.querySelectorAll("[data-env]").forEach((btn) => {
     btn.addEventListener("click", () => {
       if (autoMode !== "OFF") {
@@ -2222,7 +5033,10 @@ function updateEnvButtons() {
         updateAutoButtons();
       }
       currentEnvKey = btn.getAttribute("data-env");
+     trainState.step = 0;
+      trainState.completed = false;
       resetSim();
+      notifyScenarioEnvEnter();
     });
   });
 
@@ -2233,31 +5047,191 @@ function updateEnvButtons() {
     mouseState.rcsValue = 0;
   });
 
+const btnAutoCycle = document.getElementById("btnAutoCycle");
+  const btnLoop = document.getElementById("btnLoop");
+
   function updateAutoButtons() {
-    document.querySelectorAll("[data-auto]").forEach((b) => {
-      b.classList.toggle("active", b.getAttribute("data-auto") === autoMode);
+    const isLoop = autoMode === AUTO_CFG.loopMode;
+    const isSingleAuto = !isLoop && autoMode !== AUTO_CFG.modes[0];
+    if (btnAutoCycle) {
+      btnAutoCycle.textContent = isSingleAuto ? (AUTO_CFG.labels[autoMode] || AUTO_CFG.labels.OFF) : AUTO_CFG.labels.OFF;
+      btnAutoCycle.classList.toggle("active", isSingleAuto);
+    }
+    if (btnLoop) {
+      btnLoop.textContent = isLoop ? AUTO_CFG.loopLabels.ON : AUTO_CFG.loopLabels.OFF;
+      btnLoop.classList.toggle("active", isLoop);
+    }
+  }
+
+  function closeLoopAutoModalIfOpen() {
+    if (typeof scenarioState !== "undefined" && scenarioState.loopModalOpened) {
+      scenarioState.loopModalOpened = false;
+      if (typeof toggleScenarioModal === "function") toggleScenarioModal(false);
+    }
+  }
+
+ function cycleAutoMode() {
+    const idx = AUTO_CFG.modes.indexOf(autoMode);
+    const nextIdx = idx < 0 ? 1 : (idx + 1) % AUTO_CFG.modes.length;
+    autoMode = AUTO_CFG.modes[nextIdx];
+    if (pod) pod.autoLandActive = false;
+    closeLoopAutoModalIfOpen();
+    updateAutoButtons();
+  }
+
+  function toggleLoopMode() {
+    if (autoMode === AUTO_CFG.loopMode) {
+      autoMode = AUTO_CFG.modes[0];
+      if (pod) {
+        pod.workProgress = 0;
+        pod.workMsg = "";
+      }
+      closeLoopAutoModalIfOpen();
+    } else {
+      autoMode = AUTO_CFG.loopMode;
+      loopPhase = AUTO_CFG.initialLoopPhase;
+      loopTimer = 0;
+      loopRotatePending = false;
+      if (pod) pod.autoLandActive = false;
+
+      const hasScenario = Boolean(typeof getActiveScenario === "function" && getActiveScenario());
+      if (!hasScenario && !ENV_ROTATION.includes(currentEnvKey)) {
+        currentEnvKey = ENV_ROTATION[0];
+        document.querySelectorAll("[data-env]").forEach((b) => {
+          b.classList.toggle("active", b.dataset.env === currentEnvKey);
+        });
+        resetSim();
+        stowPodInBay("STANDBY IN MOTHERSHIP BAY", LOOP_CFG.startStowTimer);
+      } else {
+        const needsBayRestart = !pod || pod.status === "CRASHED" || !pod.parts.hull || !pod.parts.nozzle || pod.fuel <= 0;
+        if (needsBayRestart && typeof stowPodInBay === "function") {
+          stowPodInBay("STARTING LOOP IN BAY", LOOP_CFG.startStowTimer);
+        }
+      }
+    }
+    updateAutoButtons();
+  }
+
+  if (btnAutoCycle) btnAutoCycle.addEventListener("click", cycleAutoMode);
+  if (btnLoop) btnLoop.addEventListener("click", toggleLoopMode);
+  updateAutoButtons();
+  const btnStarMode = document.getElementById("btnStarMode");
+
+  function updateStarButton() {
+    if (!btnStarMode) return;
+    const mode = SKY_CFG.modes[starModeIdx];
+    btnStarMode.textContent = `[STAR: ${mode}]`;
+    btnStarMode.classList.toggle("active", mode !== "OFF");
+  }
+  function toggleStarMode() {
+    starModeIdx = (starModeIdx + 1) % SKY_CFG.modes.length;
+    updateStarButton();
+  }
+if (btnStarMode) btnStarMode.addEventListener("click", toggleStarMode);
+  const btnQuickStarGuide = document.getElementById("btnQuickStarGuide");
+  if (btnQuickStarGuide) {
+    const stopTouchPass = (e) => { e.stopPropagation(); };
+    btnQuickStarGuide.addEventListener("pointerdown", stopTouchPass);
+    btnQuickStarGuide.addEventListener("touchstart", stopTouchPass, { passive: true });
+    btnQuickStarGuide.addEventListener("mousedown", stopTouchPass);
+    btnQuickStarGuide.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const guideIdx = SKY_CFG.modes.indexOf(SCENARIO_CFG.guideModeName);
+      if (guideIdx >= 0) {
+        starModeIdx = guideIdx;
+        updateStarButton();
+        setQuickStarButtonVisible(false);
+      }
     });
   }
-document.querySelectorAll("[data-auto]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const mode = btn.getAttribute("data-auto");
-      autoMode = autoMode === mode ? "OFF" : mode;
-      pod.autoLandActive = false;
-    if (autoMode === "LOOP") {
-        if (!ENV_ROTATION.includes(currentEnvKey)) currentEnvKey = ENV_ROTATION[0];
-        resetSim();
-        pod.dockState = "STOWED";
-        pod.x = ship.x;
-        pod.y = ship.y + ship.bayOffsetY;
-        loopTimer = 1.8;
+  updateStarButton();
+
+  const btnScenario = document.getElementById("btnScenario");
+  const btnScenarioLog = document.getElementById("btnScenarioLog");
+  const scenarioModal = document.getElementById("scenarioModal");
+  const scModalTitle = document.getElementById("scModalTitle");
+  const scModalBody = document.getElementById("scModalBody");
+  const btnCloseScModal = document.getElementById("btnCloseScModal");
+
+  function updateScenarioButton() {
+    if (!btnScenario) return;
+    const sc = getActiveScenario();
+    if (sc) {
+      btnScenario.textContent = `[${sc.code}]`;
+      btnScenario.classList.add("case-on");
+    } else {
+      btnScenario.textContent = "[CASE: OFF]";
+      btnScenario.classList.remove("case-on");
+    }
+  }
+
+function renderScenarioModal() {
+    if (!scModalTitle || !scModalBody) return;
+    const sc = getActiveScenario();
+    const prog = getScenarioProgress(sc);
+    if (!sc || !prog) {
+      scModalTitle.textContent = "MISSION ARCHIVE (FREE FLIGHT)";
+      scModalBody.innerHTML = SCENARIO_LIST.length === 0
+        ? "<div>外部シナリオファイル（./scenarios/*.js）が読み込まれていません。</div>"
+        : "<div>現在フリーフライトモードです。[CASE] ボタンから CASE 01〜03 を切り替えられます。</div>";
+      return;
+    }
+
+    scModalTitle.textContent = `${sc.code}: ${sc.title}`;
+    let html = `<div style="margin-bottom:10px;color:#9ec5e8;">${sc.summary}</div>`;
+    for (let i = 0; i < sc.nodes.length; i++) {
+      const node = sc.nodes[i];
+      const done = Boolean(prog.cleared[node.id]);
+      const open = isScenarioNodeUnlocked(node, prog);
+      const cls = done ? "done" : (open ? "open" : "locked");
+      const tag = done ? "[CLEARED]" : (open ? "[OPEN]" : "[LOCKED]");
+      html += `<div class="sc-node ${cls}">`;
+      html += `<div><span class="sc-tag ${cls}">${tag}</span>${node.env} : ${node.title}</div>`;
+      html += `<div>${open || done ? node.brief : "前提となる調査ログを回収すると座標が開示されます。"}</div>`;
+      if (done && node.clueLog) {
+        html += `<div class="sc-clue">${node.clueLog}</div>`;
       }
-      updateAutoButtons();
+      html += `</div>`;
+    }
+    if (prog.solved && sc.finalReport) {
+      html += `<div class="sc-final"><strong>FINAL REPORT:</strong><br>${sc.finalReport}</div>`;
+    }
+    scModalBody.innerHTML = html;
+  }
+
+  function toggleScenarioModal(forceState) {
+    if (!scenarioModal) return;
+    const nextOpen = typeof forceState === "boolean" ? forceState : !scenarioModal.classList.contains("open");
+    if (nextOpen) renderScenarioModal();
+    scenarioModal.classList.toggle("open", nextOpen);
+  }
+
+  function cycleScenario() {
+    if (SCENARIO_LIST.length === 0) return;
+    scenarioState.activeIdx++;
+    if (scenarioState.activeIdx >= SCENARIO_LIST.length) {
+      scenarioState.activeIdx = -1;
+    }
+    updateScenarioButton();
+    announceActiveScenario();
+  }
+
+
+  if (btnScenario) btnScenario.addEventListener("click", cycleScenario);
+  if (btnScenarioLog) btnScenarioLog.addEventListener("click", () => toggleScenarioModal());
+  if (btnCloseScModal) btnCloseScModal.addEventListener("click", () => toggleScenarioModal(false));
+  if (scenarioModal) {
+    scenarioModal.addEventListener("click", (e) => {
+      if (e.target === scenarioModal) toggleScenarioModal(false);
     });
-  });
+  }
+  updateScenarioButton();
+  renderScenarioModal();
 
+  const btnEmerg = document.getElementById("btnEmerg");
+  if (btnEmerg) btnEmerg.addEventListener("click", triggerSAS);  document.getElementById("btnFault").addEventListener("click", injectFault);
+  document.getElementById("btnReset").addEventListener("click", manualReset);
 
-  document.getElementById("btnFault").addEventListener("click", injectFault);
-  document.getElementById("btnReset").addEventListener("click", resetSim);
 
   // メインループ（固定上限dt）
   let lastTime = performance.now();
