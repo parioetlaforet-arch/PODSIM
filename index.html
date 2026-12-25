@@ -1,4 +1,5 @@
-
+Gmail	Laforet Pario <parioetlaforet@gmail.com>
+app
 
 
 <!--
@@ -8,8 +9,9 @@
   2. 惑星環境プリセット4種（MOON / MARS / TITAN / HEAVY）による重力・大気密度・横風・路面摩擦の切り替え
   3. 地表とのレーダー高度に比例したスムーズ自動ズームイン・ズームアウトカメラ
   4. PC（キー慣性スロットル＋マウスアナログRCS＋右クリック緊急水平化）、スマホ（仮想L3/R3ツインスティック＋右ダブルタップ緊急水平化）、ゲームパッド（L3/R3）統合入力
-  5. 左右脚・ノズル・船体の部位別衝撃判定と、独立剛体として飛散・転動するワイヤーフレーム破壊表現.ms.morimoto <ms.morimoto@suido.city.kyoto.lg.jp>	2026年12月25日 14:07
+  5. 左右脚・ノズル・船体の部位別衝撃判定と、独立剛体として飛散・転動するワイヤーフレーム破壊表現 ms.morimoto <ms.morimoto@suido.city.kyoto.lg.jp>	2026年12月25日 15:35
 To: parioetlaforet@gmail.com
+
 -->
 <!DOCTYPE html>
 <html lang="ja">
@@ -1637,32 +1639,100 @@ function resize() {
   window.addEventListener("orientationchange", resize);
   resize();
 
-  // 地形生成（平坦な着陸パッド2箇所を含む1Dハイトフィールド）
+const TERRAIN_PROFILE_CFG = {
+    minX: -320,
+    maxX: 320,
+    step: 8,
+    baseGround: 145,
+    craterBowlExp: 1.4,
+   rimInnerRatio: 0.72,
+    rimOuterRatio: 1.45,
+    mesaDefaultTopRatio: 0.48,
+    spikeDefaultExp: 1.85,
+    defaultPadA: { idx: 32, segs: 3, yOffset: 0, yBias: 0.3, yJitter: 14, label: "PAD-A (WIDE)" },
+    defaultPadB: { idx: 52, segs: 2, yOffset: 12, yBias: 0.5, yJitter: 16, label: "PAD-B (NARROW)" }
+  };
+
+  let sceneLandmarks = [];
+
+  function getActiveTerrainProfile() {
+    if (currentEnvKey === "TRAIN") return null;
+    const sc = typeof getActiveScenario === "function" ? getActiveScenario() : null;
+    return (sc && sc.terrains && sc.terrains[currentEnvKey]) ? sc.terrains[currentEnvKey] : null;
+  }
+
+  // 地形生成（シナリオ地形プロファイル＋ランダム起伏合成の1Dハイトフィールド）
   function buildTerrain() {
     terrain = [];
     pads = [];
-    const minX = -320;
-    const maxX = 320;
-    const step = 8;
-    const baseGround = 145;
+    sceneLandmarks = [];
+    const minX = TERRAIN_PROFILE_CFG.minX;
+    const maxX = TERRAIN_PROFILE_CFG.maxX;
+    const step = TERRAIN_PROFILE_CFG.step;
+    const baseGround = TERRAIN_PROFILE_CFG.baseGround;
+    const profile = getActiveTerrainProfile();
+    const roughScale = (profile && profile.roughnessScale !== undefined) ? profile.roughnessScale : 1.0;
+    const effRough = env.roughness * roughScale;
 
-    // パッド位置（標準パッドと狭小パッド）
-    const padAIdx = 32; // x = -64付近（幅24m）
-    const padBIdx = 52; // x = +96付近（幅16m）
-
-    let h = baseGround;
     const nSteps = Math.floor((maxX - minX) / step);
     const rawY = [];
     for (let i = 0; i <= nSteps; i++) {
-      const slope = Math.sin(i * 0.23) * (env.roughness * 0.45) + (Math.random() - 0.5) * env.roughness;
-      h = baseGround + slope;
-      rawY.push(h);
+      const slope = Math.sin(i * 0.23) * (effRough * 0.45) + (Math.random() - 0.5) * effRough;
+      rawY.push(baseGround + slope);
     }
 
-  // パッドAを平坦化（3セグメント = 24m）
-    const padAY = baseGround + (Math.random() - 0.3) * 14;
-    for (let k = 0; k <= 3; k++) rawY[padAIdx + k] = padAY;
-    pads.push({ x1: minX + padAIdx * step, x2: minX + (padAIdx + 3) * step, y: padAY, label: "PAD-A (WIDE)" });
+    // シナリオ固有の特徴地形（外輪山・掘削クレーター等）をランダム揺らぎ付きで合成
+    if (profile && Array.isArray(profile.features)) {
+      for (let fIdx = 0; fIdx < profile.features.length; fIdx++) {
+        const f = profile.features[fIdx];
+        const j = f.jitter ? (Math.random() - 0.5) * 2 * f.jitter : 0;
+        for (let i = 0; i <= nSteps; i++) {
+          const wx = minX + i * step;
+          const dist = Math.abs(wx - f.x);
+          if (f.type === "ridge" && dist < f.halfW) {
+            const t = 0.5 * (1 + Math.cos(Math.PI * dist / f.halfW));
+            rawY[i] -= (f.height + j) * t;
+          } else if (f.type === "crater") {
+            if (dist < f.halfW) {
+              const u = dist / f.halfW;
+              rawY[i] += (f.depth + j) * Math.pow(Math.cos(u * Math.PI * 0.5), TERRAIN_PROFILE_CFG.craterBowlExp);
+            }
+            const rimIn = f.halfW * TERRAIN_PROFILE_CFG.rimInnerRatio;
+            const rimOut = f.halfW * TERRAIN_PROFILE_CFG.rimOuterRatio;
+           if (f.rimHeight && dist >= rimIn && dist < rimOut) {
+              const rNorm = (dist - rimIn) / (rimOut - rimIn);
+              rawY[i] -= f.rimHeight * Math.sin(rNorm * Math.PI);
+            }
+          } else if (f.type === "mesa" && dist < f.halfW) {
+            const topW = f.topHalfW !== undefined ? f.topHalfW : f.halfW * TERRAIN_PROFILE_CFG.mesaDefaultTopRatio;
+            if (dist <= topW) {
+              rawY[i] -= (f.height + j);
+            } else {
+              const u = (dist - topW) / Math.max(1, f.halfW - topW);
+              const t = 0.5 * (1 + Math.cos(Math.PI * u));
+              rawY[i] -= (f.height + j) * t;
+            }
+          } else if (f.type === "spike" && dist < f.halfW) {
+            const exp = f.sharpness || TERRAIN_PROFILE_CFG.spikeDefaultExp;
+            const t = Math.pow(Math.max(0, 1 - dist / f.halfW), exp);
+            rawY[i] -= (f.height + j) * t;
+          }
+        }
+      }
+    }
+
+    // パッドAを平坦化
+    const pACfg = { ...TERRAIN_PROFILE_CFG.defaultPadA, ...(profile && profile.padA ? profile.padA : {}) };
+    const padAY = baseGround + pACfg.yOffset + (Math.random() - pACfg.yBias) * pACfg.yJitter;
+    for (let k = 0; k <= pACfg.segs; k++) {
+      if (pACfg.idx + k >= 0 && pACfg.idx + k <= nSteps) rawY[pACfg.idx + k] = padAY;
+    }
+    pads.push({
+      x1: minX + pACfg.idx * step,
+      x2: minX + (pACfg.idx + pACfg.segs) * step,
+      y: padAY,
+      label: pACfg.label
+    });
 
     // 0:TRAIN 専用の中間訓練ゾーン（PAD-Aから東へ40m・平坦24m）
     trainZone = null;
@@ -1676,13 +1746,30 @@ function resize() {
       };
     }
 
-    // パッドBを平坦化（2セグメント = 16m）
-    const padBY = baseGround + 12 + (Math.random() - 0.5) * 16;
-    for (let k = 0; k <= 2; k++) rawY[padBIdx + k] = padBY;
-    pads.push({ x1: minX + padBIdx * step, x2: minX + (padBIdx + 2) * step, y: padBY, label: "PAD-B (NARROW)" });
+    // パッドBを平坦化
+    const pBCfg = { ...TERRAIN_PROFILE_CFG.defaultPadB, ...(profile && profile.padB ? profile.padB : {}) };
+    const padBY = baseGround + pBCfg.yOffset + (Math.random() - pBCfg.yBias) * pBCfg.yJitter;
+    for (let k = 0; k <= pBCfg.segs; k++) {
+      if (pBCfg.idx + k >= 0 && pBCfg.idx + k <= nSteps) rawY[pBCfg.idx + k] = padBY;
+    }
+    pads.push({
+      x1: minX + pBCfg.idx * step,
+      x2: minX + (pBCfg.idx + pBCfg.segs) * step,
+      y: padBY,
+      label: pBCfg.label
+    });
 
-  for (let i = 0; i <= nSteps; i++) {
+    for (let i = 0; i <= nSteps; i++) {
       terrain.push({ x: minX + i * step, y: rawY[i] });
+    }
+
+    // シナリオ固有の地上ランドマーク（残骸・発掘ライト・モノリス等）を地表へ接地配置
+    if (profile && Array.isArray(profile.landmarks)) {
+      for (let i = 0; i < profile.landmarks.length; i++) {
+        const lm = profile.landmarks[i];
+        const g = sampleTerrain(lm.x);
+        sceneLandmarks.push({ ...lm, y: g.y, nx: g.nx, ny: g.ny });
+      }
     }
 
     const vis = WORLD_VISUALS[currentEnvKey] || WORLD_VISUALS.MOON;
@@ -3857,7 +3944,304 @@ function resolvePodCollisions(mass, inertia) {
       if (i === 0) ctx.moveTo(sx, sy);
       else ctx.lineTo(sx, sy);
     }
-    ctx.stroke();
+   ctx.stroke();
+  }
+
+  // シナリオ固有の地上ランドマーク描画（残骸・発掘ライト・漆黒モノリス）
+  const LANDMARK_VIS_CFG = {
+    labelMinZoom: 6.5,
+    wreckHullFill: "#0a1118",
+    wreckHullStroke: "#8fa9bf",
+    wreckAccentStroke: "#d99259",
+    wreckBeaconFreq: 4.5,
+    wreckDefaultBeacon: "#ff6b6b",
+    lightPoleH: 3.4,
+    lightPoleColor: "#7ea8c9",
+    lightConeLenX: 6.8,
+    lightConeColor: "rgba(180, 232, 255, 0.11)",
+    monolithW: 1.7,
+    monolithH: 5.6,
+    monolithFill: "#020306",
+    monolithEdgeBase: "rgba(143, 211, 255, 0.52)",
+  monolithEdgeFault: "rgba(103, 243, 255, 0.92)",
+    monolithAuraRadius: 16.0,
+    beaconMastH: 4.0,
+    beaconMastColor: "#8fb8d8",
+    beaconDefaultPulse: "#67f3ff",
+    beaconPulseMaxR: 2.2,
+    beaconPulseSpeed: 0.75,
+    ventBaseHalfW: 1.5,
+    ventPlumeH: 6.2,
+    ventColor: "rgba(214, 210, 150, 0.34)",
+    ventCoreColor: "rgba(230, 245, 220, 0.55)",
+    roverBodyFill: "#1a120e",
+    roverBodyStroke: "#e09c6e",
+    roverWheelColor: "#9eb6cc"
+  };
+
+  function renderSceneLandmarks() {
+    if (!sceneLandmarks || sceneLandmarks.length === 0) return;
+    const showLabel = cam.zoom >= LANDMARK_VIS_CFG.labelMinZoom;
+
+    for (let i = 0; i < sceneLandmarks.length; i++) {
+      const lm = sceneLandmarks[i];
+      const p = worldToScreen(lm.x, lm.y);
+
+      if (lm.type === "wreck") {
+        const tiltRad = ((lm.angleDeg !== undefined ? lm.angleDeg : 26) * Math.PI) / 180;
+        const scale = lm.scale || 0.85;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.scale(cam.zoom * scale, cam.zoom * scale);
+        ctx.translate(0, -1.1);
+        ctx.rotate(tiltRad);
+
+        // 大破船体の不透明マスク＋ワイヤーフレーム
+        ctx.fillStyle = LANDMARK_VIS_CFG.wreckHullFill;
+        ctx.beginPath();
+        ctx.moveTo(-0.95, -1.4); ctx.lineTo(0.95, -1.4);
+        ctx.lineTo(1.4, -0.35); ctx.lineTo(1.15, 0.85);
+        ctx.lineTo(-1.15, 0.85); ctx.lineTo(-1.4, -0.35);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = LANDMARK_VIS_CFG.wreckHullStroke;
+        ctx.lineWidth = 1.4 / (cam.zoom * scale);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-1.15, 0.85); ctx.lineTo(1.15, -0.35);
+        ctx.moveTo(1.15, 0.85); ctx.lineTo(-1.15, -0.35);
+        ctx.moveTo(-0.65, -0.95); ctx.lineTo(0.65, -0.95);
+        ctx.lineTo(0.8, -0.35); ctx.lineTo(-0.8, -0.35);
+        ctx.closePath();
+        ctx.stroke();
+
+        // 折れた着陸脚とノズル残骸
+        ctx.strokeStyle = LANDMARK_VIS_CFG.wreckAccentStroke;
+        ctx.beginPath();
+        ctx.moveTo(-1.1, 0.7); ctx.lineTo(-2.1, 1.85);
+        ctx.moveTo(1.0, 0.7); ctx.lineTo(1.75, 1.1); ctx.lineTo(2.3, 1.7);
+        ctx.moveTo(-0.45, 0.85); ctx.lineTo(-0.7, 1.5); ctx.lineTo(0.7, 1.5); ctx.lineTo(0.45, 0.85);
+        ctx.stroke();
+
+        // 微弱点滅ビーコン灯
+        const blinkOn = Math.sin(simTime * LANDMARK_VIS_CFG.wreckBeaconFreq + i) > 0.15;
+        if (blinkOn) {
+          const bCol = lm.beaconColor || LANDMARK_VIS_CFG.wreckDefaultBeacon;
+          ctx.fillStyle = bCol;
+          ctx.beginPath();
+          ctx.arc(0.35, -1.55, 0.22, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        if (showLabel && lm.label) {
+          ctx.save();
+          ctx.fillStyle = "rgba(255, 174, 108, 0.82)";
+          ctx.font = "9px Consolas, monospace";
+          ctx.textAlign = "center";
+          ctx.fillText(lm.label, p.x, p.y + 13);
+          ctx.restore();
+        }
+      } else if (lm.type === "excavation_light") {
+        const dir = lm.dir >= 0 ? 1 : -1;
+        const hPole = lm.height || LANDMARK_VIS_CFG.lightPoleH;
+        const coneX = dir * (lm.coneLen || LANDMARK_VIS_CFG.lightConeLenX);
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.scale(cam.zoom, cam.zoom);
+
+        // 発掘坑を照らす投光コーン
+        ctx.fillStyle = LANDMARK_VIS_CFG.lightConeColor;
+        ctx.beginPath();
+        ctx.moveTo(0, -hPole);
+        ctx.lineTo(coneX, 0.15);
+        ctx.lineTo(coneX * 0.25, 0.15);
+        ctx.closePath();
+        ctx.fill();
+
+        // 三脚マスト＋灯具
+        ctx.strokeStyle = LANDMARK_VIS_CFG.lightPoleColor;
+        ctx.lineWidth = 1.2 / cam.zoom;
+        ctx.beginPath();
+        ctx.moveTo(0, 0); ctx.lineTo(0, -hPole);
+        ctx.moveTo(-0.55, 0); ctx.lineTo(0, -0.9); ctx.lineTo(0.55, 0);
+        ctx.moveTo(0, -hPole); ctx.lineTo(dir * 0.45, -hPole + 0.15);
+        ctx.stroke();
+
+        ctx.fillStyle = "#d8f4ff";
+        ctx.beginPath();
+        ctx.arc(dir * 0.42, -hPole + 0.14, 0.16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else if (lm.type === "monolith") {
+        const mw = lm.width || LANDMARK_VIS_CFG.monolithW;
+        const mh = lm.height || LANDMARK_VIS_CFG.monolithH;
+        const halfW = mw * 0.5;
+        const faultBoost = Boolean(fault && fault.type);
+        const podDist = pod ? Math.hypot(pod.x - lm.x, pod.y - (lm.y - mh * 0.5)) : Infinity;
+        const nearBoost = podDist < LANDMARK_VIS_CFG.monolithAuraRadius;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.scale(cam.zoom, cam.zoom);
+
+        // 漆黒の不透明直方体（背後の星・遠景地形を完全遮蔽）
+        ctx.fillStyle = LANDMARK_VIS_CFG.monolithFill;
+        ctx.fillRect(-halfW, -mh, mw, mh + 0.25);
+
+        // 鋭利な極細輪郭（故障注入＝フィルタ剥離時はシアンで微弱に脈動）
+        const pulse = 0.65 + 0.35 * Math.sin(simTime * 5.0);
+        ctx.strokeStyle = faultBoost ? LANDMARK_VIS_CFG.monolithEdgeFault : LANDMARK_VIS_CFG.monolithEdgeBase;
+        ctx.globalAlpha = faultBoost ? pulse : (nearBoost ? 0.85 : 0.60);
+        ctx.lineWidth = (faultBoost ? 1.5 : 1.0) / cam.zoom;
+        ctx.strokeRect(-halfW, -mh, mw, mh);
+
+        // 地面との鋭い接地影ベースライン
+        ctx.strokeStyle = "rgba(103, 243, 255, 0.35)";
+        ctx.lineWidth = 1.2 / cam.zoom;
+        ctx.beginPath();
+        ctx.moveTo(-halfW - 0.6, 0);
+        ctx.lineTo(halfW + 0.6, 0);
+        ctx.stroke();
+        ctx.restore();
+
+       if (showLabel && lm.label && (nearBoost || faultBoost)) {
+          ctx.save();
+          ctx.fillStyle = faultBoost ? "#67f3ff" : "rgba(143, 211, 255, 0.72)";
+          ctx.font = "9px Consolas, monospace";
+          ctx.textAlign = "center";
+          ctx.fillText(lm.label, p.x, p.y + 13);
+          ctx.restore();
+        }
+      } else if (lm.type === "relay_beacon") {
+        const mh = lm.height || LANDMARK_VIS_CFG.beaconMastH;
+        const pCol = lm.pulseColor || LANDMARK_VIS_CFG.beaconDefaultPulse;
+        const phase = (simTime * LANDMARK_VIS_CFG.beaconPulseSpeed + i * 0.37) % 1;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.scale(cam.zoom, cam.zoom);
+
+        // トラス支柱＋上部アンテナ
+        ctx.strokeStyle = LANDMARK_VIS_CFG.beaconMastColor;
+        ctx.lineWidth = 1.2 / cam.zoom;
+        ctx.beginPath();
+        ctx.moveTo(-0.7, 0); ctx.lineTo(0, -mh); ctx.lineTo(0.7, 0);
+        ctx.moveTo(-0.42, -mh * 0.4); ctx.lineTo(0.42, -mh * 0.4);
+        ctx.moveTo(-0.85, -mh * 0.85); ctx.lineTo(0.85, -mh * 0.85);
+        ctx.stroke();
+
+        // 発信パルスリング
+        ctx.strokeStyle = pCol;
+        ctx.globalAlpha = Math.max(0, 1 - phase) * 0.78;
+        ctx.lineWidth = 1.1 / cam.zoom;
+        ctx.beginPath();
+        ctx.arc(0, -mh - 0.15, 0.25 + phase * LANDMARK_VIS_CFG.beaconPulseMaxR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = pCol;
+        ctx.beginPath();
+        ctx.arc(0, -mh - 0.15, 0.18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        if (showLabel && lm.label) {
+          ctx.save();
+          ctx.fillStyle = pCol;
+          ctx.font = "9px Consolas, monospace";
+          ctx.textAlign = "center";
+          ctx.fillText(lm.label, p.x, p.y + 13);
+          ctx.restore();
+        }
+      } else if (lm.type === "cryo_vent") {
+        const bw = lm.halfW || LANDMARK_VIS_CFG.ventBaseHalfW;
+        const ph = lm.plumeH || LANDMARK_VIS_CFG.ventPlumeH;
+        const drift = (windNow || 0) * 0.24;
+        const sway = Math.sin(simTime * 2.1 + i) * 0.45;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.scale(cam.zoom, cam.zoom);
+
+        // 氷の噴出孔（小円錐）
+        ctx.strokeStyle = "#d6b85a";
+        ctx.lineWidth = 1.3 / cam.zoom;
+        ctx.beginPath();
+        ctx.moveTo(-bw, 0); ctx.lineTo(-bw * 0.35, -0.75);
+        ctx.lineTo(bw * 0.35, -0.75); ctx.lineTo(bw, 0);
+        ctx.stroke();
+
+        // メタン・窒素の立ち上る噴気プリューム
+        ctx.fillStyle = LANDMARK_VIS_CFG.ventColor;
+        ctx.beginPath();
+        ctx.moveTo(-bw * 0.3, -0.75);
+        ctx.quadraticCurveTo(drift * 0.4 - 0.9, -ph * 0.55, drift + sway - 1.4, -ph);
+        ctx.lineTo(drift + sway + 1.4, -ph);
+        ctx.quadraticCurveTo(drift * 0.4 + 0.9, -ph * 0.55, bw * 0.3, -0.75);
+        ctx.closePath();
+        ctx.fill();
+
+        // 上昇する微粒子ライン
+        ctx.strokeStyle = LANDMARK_VIS_CFG.ventCoreColor;
+        ctx.lineWidth = 1.0 / cam.zoom;
+        for (let k = 0; k < 3; k++) {
+          const u = (simTime * 0.55 + k * 0.33 + i * 0.17) % 1;
+          const vx = (drift + sway * 0.6) * u + (k - 1) * 0.28 * (1 + u);
+          const vy = -0.8 - u * (ph - 0.8);
+          ctx.globalAlpha = (1 - u) * 0.7;
+          ctx.beginPath();
+          ctx.moveTo(vx, vy);
+          ctx.lineTo(vx + drift * 0.08, vy - 0.65);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        if (showLabel && lm.label) {
+          ctx.save();
+          ctx.fillStyle = "rgba(214, 184, 90, 0.82)";
+          ctx.font = "9px Consolas, monospace";
+          ctx.textAlign = "center";
+          ctx.fillText(lm.label, p.x, p.y + 13);
+          ctx.restore();
+        }
+      } else if (lm.type === "rover_relic") {
+        const dir = lm.dir >= 0 ? 1 : -1;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.scale(cam.zoom * dir, cam.zoom);
+
+        // 車体シャーシ＋太陽電池デッキ
+        ctx.fillStyle = LANDMARK_VIS_CFG.roverBodyFill;
+        ctx.fillRect(-1.35, -1.25, 2.7, 0.65);
+        ctx.strokeStyle = LANDMARK_VIS_CFG.roverBodyStroke;
+        ctx.lineWidth = 1.25 / cam.zoom;
+        ctx.strokeRect(-1.35, -1.25, 2.7, 0.65);
+
+        // カメラマスト＆採掘アーム
+        ctx.beginPath();
+        ctx.moveTo(0.75, -1.25); ctx.lineTo(0.75, -2.25); ctx.lineTo(1.2, -2.25);
+        ctx.moveTo(-0.85, -1.25); ctx.lineTo(-1.45, -1.85);
+        ctx.stroke();
+
+        // 3軸ホイール（ボギー）
+        ctx.strokeStyle = LANDMARK_VIS_CFG.roverWheelColor;
+        for (const wx of [-1.0, 0, 1.0]) {
+          ctx.beginPath();
+          ctx.arc(wx, -0.32, 0.30, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        if (showLabel && lm.label) {
+          ctx.save();
+          ctx.fillStyle = "rgba(224, 156, 110, 0.86)";
+          ctx.font = "9px Consolas, monospace";
+          ctx.textAlign = "center";
+          ctx.fillText(lm.label, p.x, p.y + 13);
+          ctx.restore();
+        }
+      }
+    }
   }
 
   // 描画処理
@@ -3943,11 +4327,13 @@ function resolvePodCollisions(mass, inertia) {
       ctx.lineTo(p2.x, p2.y);
       ctx.stroke();
 
-      ctx.fillStyle = isTarget ? "#67f3ff" : "#55ffaa";
+    ctx.fillStyle = isTarget ? "#67f3ff" : "#55ffaa";
       ctx.textAlign = "center";
-  const tag = isTarget ? `[TARGET] ${pad.label}` : pad.label;
+      const tag = isTarget ? `[TARGET] ${pad.label}` : pad.label;
       ctx.fillText(tag, (p1.x + p2.x) * 0.5, p1.y + 16);
     }
+
+    renderSceneLandmarks();
 
   // 0:TRAIN 専用の視覚ガイド（DRILL-ZONE・目標高度ライン・ホバリング帯）
     if (currentEnvKey === "TRAIN" && autoMode === "OFF") {
@@ -6208,16 +6594,18 @@ const TRAIN_LOG_CFG = {
     scenarioModal.classList.toggle("open", nextOpen);
   }
 
-  function cycleScenario() {
+function cycleScenario() {
     if (SCENARIO_LIST.length === 0) return;
     scenarioState.activeIdx++;
     if (scenarioState.activeIdx >= SCENARIO_LIST.length) {
       scenarioState.activeIdx = -1;
     }
     updateScenarioButton();
+    if (currentEnvKey !== "TRAIN" && autoMode === "OFF") {
+      resetSim();
+    }
     announceActiveScenario();
   }
-
 
   if (btnScenario) btnScenario.addEventListener("click", cycleScenario);
   if (btnScenarioLog) btnScenarioLog.addEventListener("click", () => toggleScenarioModal());
@@ -6252,3 +6640,4 @@ const TRAIN_LOG_CFG = {
 </script>
 </body>
 </html>
+
