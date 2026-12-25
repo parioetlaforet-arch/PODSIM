@@ -1,5 +1,7 @@
 
 
+
+
 (function () {
    window.PODSIM_SCENARIOS = window.PODSIM_SCENARIOS || [];
 
@@ -10,7 +12,26 @@
      summary: "高重力 6.60 m/s^2 の未知天体 HEAVY へ降下し、180度反転星図・模擬化学データ・先行機喪失の全真相へ到達する。",
      introComm: "[MISSION CTRL] CASE 03 FINAL. DEPLOY TO 4:HEAVY AND CLIMB >75M WITH [STAR: GUIDE].",
      finalComm: "[MOTHERSHIP] VERIFICATION COMPLETE. SIMULATION OVERRIDE LIFTED. REAL DESCENT ARMED.",
-     finalReport: "全真相解決: OBJECT-9X は太陽系外から捕獲された実在の超高密度 Fe-Ni 金属核天体 (g=6.60 m/s^2) であり、玄武岩層には自己触媒的な系外アミノ酸前駆体膜が実在していた。先行機 UNIT-06 が強重力と乱流で喪失した後、母艦は最後の1機 POD-01 の生還を確実にするため、1990年代の教科書化学テーブルと180度反転光学ドームで月・火星・タイタンを模擬したハードウェア検証空間 (LOOP) に機体を繋ぎ続けていた。今回のブラックボックス回収と帰還をもって検証は完了し、実機による本番降下が承認された。",
+    finalReport: "全真相解決: OBJECT-9X は太陽系外から捕獲された実在の超高密度 Fe-Ni 金属核天体 (g=6.60 m/s^2) であり、玄武岩層には自己触媒的な系外アミノ酸前駆体膜が実在していた。先行機 UNIT-06 が強重力と乱流で喪失した後、母艦は最後の1機 POD-01 の生還を確実にするため、1990年代の教科書化学テーブルと180度反転光学ドームで月・火星・タイタンを模擬したハードウェア検証空間 (LOOP) に機体を繋ぎ続けていた。今回のブラックボックス回収と帰還をもって検証は完了し、実機による本番降下が承認された。",
+     terrains: {
+       HEAVY: {
+         roughnessScale: 0.92,
+         padA: { idx: 32, segs: 3, apronLeft: 1, apronRight: 2, yOffset: 2, yBias: 0.5, yJitter: 8, label: "PAD-A (ASSAY)" },
+         padB: { idx: 52, segs: 2, apronLeft: 2, apronRight: 2, yOffset: 20, yBias: 0.5, yJitter: 6, label: "PAD-B (CORE)" },
+         features: [
+           { type: "spike", x: -112, halfW: 30, height: 42, sharpness: 1.9, jitter: 8 },
+           { type: "spike", x: 16, halfW: 34, height: 46, sharpness: 2.0, jitter: 9 },
+           { type: "crater", x: 104, halfW: 40, depth: 20, rimHeight: 8, jitter: 3 },
+           { type: "spike", x: 172, halfW: 32, height: 48, sharpness: 1.9, jitter: 8 }
+         ],
+         landmarks: [
+           { type: "relay_beacon", x: -32, height: 4.0, label: "LIVE-SENSOR", pulseColor: "#c57bff" },
+           { type: "excavation_light", x: 84, dir: 1, height: 3.4, coneLen: 9.0 },
+           { type: "monolith", x: 91, width: 1.8, height: 6.2, label: "OBJECT-9X" },
+           { type: "wreck", x: 118, label: "UNIT-06 CORE", angleDeg: 34, scale: 0.88, beaconColor: "#c57bff" }
+         ]
+       }
+     },
      nodes: [
        {
          id: "c3_heavy_dome",

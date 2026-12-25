@@ -1,49 +1,93 @@
 
 
+
+
 (function () {
    window.PODSIM_SCENARIOS = window.PODSIM_SCENARIOS || [];
 
    window.PODSIM_SCENARIOS.push({
-     id: "case02_chemistry",
-     code: "CASE 02",
-     title: "TEXTBOOK CHEMISTRY",
-     summary: "火星とタイタンの両天体から検出された『系外起源の有機同位体比』と、不自然なほど誤差のない惑星化学データの正体を暴く。",
-     introComm: "[MISSION CTRL] CASE 02 START. SURVEY 2:MARS OR 3:TITAN IN ANY ORDER.",
-     finalComm: "[MOTHERSHIP] CASE 02 CLEARED. TELEMETRY FILTER BYPASSED. CHECK [LOG].",
-     finalReport: "小謎解決: 月面での故障注入着陸により計器フィルタが剥がれ、火星の Fe2O3/ClO4- 値やタイタンの N2/CH4/C2H3CN 比率が自然測定値ではなく『1990年代の教科書理論テーブル』から注入されていた事実が判明。 / 残る違和感: 偽装された環境データの中で、OBJECT-9X 由来の炭素同位体比 (12C/13C) だけは実測の生パケットとして混入し続けている。なぜ母艦は偽の太陽系を見せているのか。",
+     id: "case01_precursor",
+     code: "CASE 01",
+     title: "THE INVERTED PRECURSOR",
+     summary: "月面 PAD-B で検出された先行機 UNIT-06 の残骸信号と、180度反転された星図の謎を追い、外縁部の未知座標を特定する。",
+     introComm: "[MISSION CTRL] CASE 01 START. HOLD ON 1:MOON PAD-B FOR 3S TO PULL BEACON.",
+     finalComm: "[MOTHERSHIP] CASE 01 CLEARED. VECTOR LOCKED ON OBJECT-9X. CHECK [LOG].",
+   finalReport: "小謎解決: UNIT-06 が星図を180度反転させていたのは故障ではなく、外部傍受を避けるための天測暗号だった。火星のメサ方位とタイタン雲上の夏の大三角から外縁座標 OBJECT-9X が特定された。 / 残る違和感: 月・火星・タイタンで取得した星図ログの基準時刻が、光通信遅延を無視してミリ秒単位まで完全一致している。",
+     terrains: {
+       MOON: {
+         roughnessScale: 0.90,
+         padA: { idx: 32, segs: 3, yOffset: -2, yBias: 0.4, yJitter: 10, label: "PAD-A (MARE)" },
+         padB: { idx: 52, segs: 2, yOffset: 18, yBias: 0.5, yJitter: 6, label: "PAD-B (PIT)" },
+         features: [
+           { type: "ridge", x: 18, halfW: 34, height: 34, jitter: 8 },
+           { type: "crater", x: 104, halfW: 34, depth: 18, rimHeight: 7, jitter: 3 }
+         ],
+       landmarks: [
+           { type: "excavation_light", x: 86, dir: 1, height: 3.4, coneLen: 8.5 },
+           { type: "wreck", x: 118, label: "UNIT-06", angleDeg: 22, scale: 0.86, beaconColor: "#ff6b6b" }
+         ]
+       },
+       MARS: {
+         roughnessScale: 0.88,
+         padA: { idx: 32, segs: 3, apronLeft: 1, apronRight: 1, yOffset: -4, yBias: 0.4, yJitter: 10, label: "PAD-A (BASIN)" },
+         padB: { idx: 52, segs: 2, apronLeft: 1, apronRight: 2, yOffset: -14, yBias: 0.5, yJitter: 8, label: "PAD-B (MESA)" },
+         features: [
+           { type: "mesa", x: 24, halfW: 36, topHalfW: 16, height: 30, jitter: 6 },
+           { type: "mesa", x: 168, halfW: 44, topHalfW: 20, height: 38, jitter: 7 }
+         ],
+         landmarks: [
+           { type: "relay_beacon", x: 118, height: 4.2, label: "MESA-FIX", pulseColor: "#ffae6c" }
+         ]
+       },
+       TITAN: {
+         roughnessScale: 0.85,
+         padA: { idx: 32, segs: 3, apronLeft: 2, apronRight: 2, yOffset: 4, yBias: 0.5, yJitter: 8, label: "PAD-A (DUNE)" },
+         padB: { idx: 52, segs: 2, apronLeft: 2, apronRight: 2, yOffset: 6, yBias: 0.5, yJitter: 8, label: "PAD-B (LAKE)" },
+         features: [
+           { type: "ridge", x: 22, halfW: 48, height: 22, jitter: 6 },
+           { type: "ridge", x: -135, halfW: 52, height: 26, jitter: 6 }
+         ],
+         landmarks: [
+           { type: "cryo_vent", x: -74, halfW: 1.5, plumeH: 6.4, label: "CH4-VENT" },
+           { type: "relay_beacon", x: 119, height: 4.0, label: "SKY-NODE", pulseColor: "#d6b85a" }
+         ]
+       }
+     },
      nodes: [
        {
-         id: "c2_mars_compare",
-         env: "MARS",
-         requires: [],
-         title: "PERCHLORATE ANOMALY",
-         brief: "2:MARS の PAD-A と PAD-B の両方へ着陸し土壌を比較採取",
-         commOnEnter: "[MISSION CTRL] 2:MARS: LAND ON BOTH PAD-A & PAD-B FOR SOIL COMPARISON.",
-         trigger: { type: "COMPARE_PADS" },
-         commOnClear: "[POD-01] SOIL COMPARED. ZERO NOISE IN Fe2O3/ClO4-, EXOTIC 12C/13C AT PAD-B.",
-         clueLog: "LOG-2A [MARS]: 酸化鉄 (Fe2O3) と過塩素酸塩 (ClO4-) が支配的で本来有機物が分解される火星土壌において、PAD-B のみ系外起源の炭素同位体比 (12C/13C) を示す有機前駆体を検出。さらに背景土壌の測定値に自然界特有の誤差・ばらつきが一切存在しない。"
-       },
-       {
-         id: "c2_titan_hold",
-         env: "TITAN",
-         requires: [],
-         title: "SYNTHETIC HAZE",
-         brief: "3:TITAN PAD-A に着陸し 3秒静止して大気有機成分を分析",
-         commOnEnter: "[MISSION CTRL] 3:TITAN: HOLD ON PAD-A FOR 3.0S TO RUN MASS-SPEC.",
-         trigger: { type: "HOLD_PAD", padIndex: 0, holdSec: 3.0 },
-         commOnClear: "[POD-01] MASS-SPEC DONE. N2/CH4/C2H3CN EXACTLY MATCH 1990S TEXTBOOK.",
-         clueLog: "LOG-2B [TITAN]: 窒素 (N2)・メタン (CH4)・アクリロニトリル (C2H3CN) の光化学組成比が、1990年代の理論モデル値と小数第4位まで完全一致している。自然大気ではあり得ない精度の一方で、ヘッダ裏に火星と同一の系外 12C/13C パケットが紛れ込んでいる。"
-       },
-       {
-         id: "c2_moon_fault",
+         id: "c1_moon_hold",
          env: "MOON",
-         requires: ["c2_mars_compare", "c2_titan_hold"],
-         title: "STRIP THE FILTER",
-         brief: "1:MOON で [INJECT FAULT] 発生中に着陸し生テレメトリを抽出",
-         commOnEnter: "[MISSION CTRL] 1:MOON: TRIGGER [INJECT FAULT] AND LAND TO BYPASS FILTER.",
-         trigger: { type: "LAND_WITH_FAULT", padIndex: -1 },
-         commOnClear: "[POD-01] RAW BUS EXPOSED. PLANETARY TABLES ARE SYNTHETIC INJECTIONS.",
-         clueLog: "LOG-2C [MOON]: 意図的にシステム故障を注入した状態で着陸し、補正フィルタを強制バイパス。月・火星・タイタンの化学データは外部メモリから読み込まれた模擬テーブルであり、唯一の現実データは系外天体 OBJECT-9X からの有機スペクトル信号だけだった。"
+         requires: [],
+         title: "LUNAR BEACON",
+         brief: "1:MOON PAD-B に着陸し 3秒静止してビーコンを抽出",
+         commOnEnter: "[MISSION CTRL] 1:MOON: LAND ON PAD-B AND HOLD 3.0S FOR BEACON DUMP.",
+         trigger: { type: "HOLD_PAD", padIndex: 1, holdSec: 3.0 },
+         commOnClear: "[POD-01] UNIT-06 BEACON PULLED. STAR CHART INVERTED 180 DEG.",
+         clueLog: "LOG-1A [MOON]: 狭小パッド PAD-B のレゴリス上から先行機 UNIT-06 のビーコンを抽出。内蔵星図が意図的に180度反転されており、火星とタイタンの2地点へ暗号パケットが振り分けられていた。"
+       },
+       {
+         id: "c1_mars_mesa",
+         env: "MARS",
+         requires: ["c1_moon_hold"],
+         title: "NORTHERN BEARING",
+         brief: "2:MARS PAD-B に着陸しメサ稜線と北天星座を照合",
+         commOnEnter: "[MISSION CTRL] 2:MARS: TOUCH DOWN PAD-B. ALIGN MESA RIDGE & NORTH SKY.",
+         trigger: { type: "LAND_PAD", padIndex: 1 },
+         commOnClear: "[POD-01] MESA BEARING + UMA/CAS LOCKED. OUTER BELT VECTOR FOUND.",
+         clueLog: "LOG-1B [MARS]: 卓状台地（メサ）の段丘シルエットと北天星座（UMA / CAS）の方位差を180度反転鍵で復号。先行機の最終離脱ベクトルが外縁の高重力源へ向かっていることを確認。"
+       },
+      {
+         id: "c1_titan_sky",
+         env: "TITAN",
+         requires: ["c1_moon_hold"],
+         title: "ABOVE THE HAZE",
+         brief: "3:TITAN PAD-A 着陸 -> 高度190mで[STAR: GUIDE] -> PAD-B 着陸",
+         commOnEnter: "[MISSION CTRL] 3:TITAN: LAND ON PAD-A FIRST TO CHECK SURFACE HAZE.",
+         trigger: { type: "PAD_ASCENT_PAD", startPadIndex: 0, minAlt: 190, endPadIndex: 1 },
+         commOnStep1: "[POD-01] PAD-A HAZE TOO THICK FOR STARS. CLIMB >190M & SET [STAR: GUIDE].",
+         commOnStep2: "[POD-01] CLOUD TOP BREACHED! SUMMER TRIANGLE LOCKED -> DESCEND TO PAD-B.",
+         commOnClear: "[POD-01] PAD-B TOUCHDOWN. OBJECT-9X COORDS VERIFIED.",
+         clueLog: "LOG-1C [TITAN]: 地表 PAD-A では濃密ヘイズに阻まれ天測不能だったが、母艦(150m)を超える高度190mで [STAR: GUIDE] を点灯し夏の大三角（CYG / LYR / AQL）から天測交点を逆算。PAD-B 着陸で座標 OBJECT-9X を確定したものの、全天測ログの時刻印が完全一致する異常が残った。"
        }
      ]
    });
