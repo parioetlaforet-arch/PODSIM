@@ -1,4 +1,6 @@
 
+
+
 <!--
   何をコードしているか：
   2D着陸ポッド物理シミュレーター「PODSIM // 2D LANDER」の初期プロトタイプ（単一HTML/Canvas構成）。
@@ -6,7 +8,8 @@
   2. 惑星環境プリセット4種（MOON / MARS / TITAN / HEAVY）による重力・大気密度・横風・路面摩擦の切り替え
   3. 地表とのレーダー高度に比例したスムーズ自動ズームイン・ズームアウトカメラ
   4. PC（キー慣性スロットル＋マウスアナログRCS＋右クリック緊急水平化）、スマホ（仮想L3/R3ツインスティック＋右ダブルタップ緊急水平化）、ゲームパッド（L3/R3）統合入力
-  5. 左右脚・ノズル・船体の部位別衝撃判定と、独立剛体として飛散・転動するワイヤーフレーム破壊表現
+  5. 左右脚・ノズル・船体の部位別衝撃判定と、独立剛体として飛散・転動するワイヤーフレーム破壊表現.ms.morimoto <ms.morimoto@suido.city.kyoto.lg.jp>	2026年12月25日 14:07
+To: parioetlaforet@gmail.com
 -->
 <!DOCTYPE html>
 <html lang="ja">
@@ -149,8 +152,71 @@
     }
     #storySubtitle .sub-tag { font-size: 10px; }
   }
+ :root {
+    --drill-blink-c1: #67f3ff;
+    --drill-blink-c2: #ffd166;
+    --drill-blink-dur: 1.05s;
+  }
+  #btnEnvCycle { display: none; }
+  @keyframes drillBtnPulse {
+    0%, 100% {
+      border-color: var(--drill-blink-c1);
+      color: #ffffff;
+      box-shadow: 0 0 0 1px rgba(103, 243, 255, 0.55), 0 0 10px rgba(103, 243, 255, 0.65);
+    }
+    50% {
+      border-color: var(--drill-blink-c2);
+      color: var(--drill-blink-c2);
+      box-shadow: 0 0 0 2px rgba(255, 209, 102, 0.70), 0 0 16px rgba(255, 209, 102, 0.85);
+    }
+  }
+.btn.drill-blink {
+    animation: drillBtnPulse var(--drill-blink-dur) ease-in-out infinite;
+  }
+  #trainCompleteBanner {
+    position: fixed;
+    left: 50%;
+    bottom: 68px;
+    transform: translateX(-50%);
+    width: min(460px, 92vw);
+    z-index: 30;
+    display: none;
+    background: rgba(6, 18, 24, 0.94);
+    border: 1px solid #55ffaa;
+    box-shadow: 0 0 20px rgba(85, 255, 170, 0.22);
+    padding: 12px 14px;
+    text-align: center;
+  }
+  #trainCompleteBanner.show { display: block; }
+  .tc-title {
+    color: #55ffaa;
+    font-size: 13px;
+    font-weight: bold;
+    letter-spacing: 0.8px;
+    margin-bottom: 4px;
+  }
+  .tc-sub {
+    color: #c8e6ff;
+    font-size: 11px;
+    line-height: 1.45;
+    margin-bottom: 10px;
+  }
+  .tc-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+  }
+  @media (max-width: 639px) {
+    #trainCompleteBanner {
+      bottom: 58px;
+      padding: 10px;
+    }
+    .tc-title { font-size: 12px; }
+    .tc-sub { font-size: 10px; margin-bottom: 8px; }
+  }
   .spacer { flex: 1; min-width: 8px; }
-#simCanvas {
+  #simCanvas {
     display: block; width: 100%; height: 100%;
     cursor: crosshair;
   }
@@ -166,7 +232,8 @@
     #topbar::-webkit-scrollbar { display: none; }
     .brand { font-size: 11px; margin-right: 4px; flex-shrink: 0; }
     .btn { padding: 3px 6px; font-size: 11px; flex-shrink: 0; }
-    #btnMouseMode, .spacer { display: none; }
+    #btnMouseMode, .spacer, #topbar [data-env] { display: none; }
+    #btnEnvCycle { display: inline-block; }
   }
 </style>
 </head>
@@ -174,14 +241,15 @@
 
 <div id="topbar">
   <span class="brand">PODSIM // 2D</span>
-  <button class="btn active" data-env="TRAIN">[0:TRAIN]</button>
-  <button class="btn" data-env="MOON">[1:MOON]</button>
+  <button class="btn active" id="btnEnvCycle" type="button">[ENV: 0:TRAIN]</button>
+  <button class="btn active" data-env="TRAIN">[0:TRAIN]</button>  <button class="btn" data-env="MOON">[1:MOON]</button>
   <button class="btn" data-env="MARS">[2:MARS]</button>  <button class="btn" data-env="TITAN">[3:TITAN]</button>
   <button class="btn" data-env="HEAVY">[4:HEAVY]</button>
 <div class="spacer"></div>
 <button class="btn active" id="btnAssist">[ASSIST: ON]</button>
  <button class="btn" id="btnAutoCycle">[AUTO: OFF]</button>
-  <button class="btn" id="btnLoop">[LOOP: OFF]</button>
+<button class="btn" id="btnLoop">[LOOP: OFF]</button>
+  <button class="btn active" id="btnNavMode" type="button">[NAV: ON]</button>
   <button class="btn active" id="btnStarMode">[STAR: ON]</button>
   <button class="btn" id="btnScenario">[CASE: OFF]</button>
   <button class="btn" id="btnScenarioLog">[LOG (L)]</button>
@@ -198,6 +266,15 @@
   <div class="sub-text" id="storySubText"></div>
 </div>
 
+<div id="trainCompleteBanner">
+  <div class="tc-title">TRAINING QUALIFICATION COMPLETE (7/7)</div>
+  <div class="tc-sub">FREE FLIGHT UNLOCKED. LAUNCH FROM BAY OR DEPLOY TO NEXT MISSION:</div>
+  <div class="tc-actions">
+    <button class="btn case-on" id="btnTcStory" type="button">[START STORY: 1:MOON]</button>
+    <button class="btn active" id="btnTcFreeMoon" type="button">[FREE FLIGHT: 1:MOON]</button>
+    <button class="btn" id="btnTcStay" type="button">[STAY IN 0:TRAIN]</button>
+  </div>
+</div>
 <div id="scenarioModal">  <div class="sc-card">
     <div class="sc-head">
       <div class="sc-title" id="scModalTitle">MISSION ARCHIVE</div>
@@ -930,64 +1007,147 @@ const AUTO_CFG = {
     goodImpactMax: 1.6
   };
 
-  const TRAIN_STEPS = [
+const TRAIN_STEPS = [
     {
       id: "HOP",
-      title: "1/5 VERTICAL HOP",
+      title: "1/7 VERTICAL HOP",
       brief: "LIFT ABOVE 4M -> LAND PAD-A",
+      logOrder: "垂直離陸と軟着陸：推力を上げて高度 4m 以上へ浮上し、PAD-A へ静かに着陸せよ。",
+      startZone: "PAD_A",
       tiltLock: true,
       minAlt: 4.0,
       target: "PAD_A",
-      commStart: "[FLIGHT DIR] STEP 1: THROTTLE UP TO 4M, THEN LAND ON PAD-A"
+      commStart: "[FLIGHT DIR] STEP 1/7: THROTTLE UP TO 4M, THEN LAND ON PAD-A"
     },
     {
       id: "HOVER",
-      title: "2/5 HOVER CHECK",
-      brief: "HOLD 6-12M FOR 2.5S -> LAND PAD-A",
+      title: "2/7 HOVER CHECK",
+      brief: "HOLD 6-12M (V<=1.5) FOR 4.0S -> LAND PAD-A",
+      logOrder: "ホバリング制御：高度 6〜12m 内で上下速度を 1.5m/s 以下に保ち、4.0秒間維持してから着陸せよ。",
+      startZone: "PAD_A",
       tiltLock: true,
       bandMin: 6.0,
       bandMax: 12.0,
-      holdSec: 2.5,
+      holdSec: 4.0,
+      maxAbsVy: 1.5,
+      decayRate: 0.8,
+      bandExtendX: 4,
+      progBarH: 4,
+      vis: {
+        idleFill: "rgba(103, 243, 255, 0.08)",
+        idleStroke: "#67f3ff",
+        holdFill: "rgba(103, 243, 255, 0.22)",
+        holdStroke: "#67f3ff",
+        fastFill: "rgba(255, 209, 102, 0.14)",
+        fastStroke: "#ffd166",
+        doneFill: "rgba(85, 255, 170, 0.16)",
+        doneStroke: "#55ffaa"
+      },
       target: "PAD_A",
-      commStart: "[FLIGHT DIR] STEP 2: HOLD 6-12M BAND FOR 2.5S, THEN LAND"
+      commStart: "[FLIGHT DIR] STEP 2/7: HOLD 6-12M STEADY FOR 4.0S, THEN LAND",
+      commHoldDone: "[FLIGHT DIR] HOVER STABLE. DESCEND AND LAND ON PAD-A"
+    },
+   {
+      id: "SLIDE",
+      title: "3/7 SHORT SLIDE",
+      brief: "PASS WIDE GATE -> LAND DRILL-ZONE",
+      logOrder: "横移動＆ゲート通過：姿勢ロック解除。高度 6〜20m の広い空中ゲートを通過し、DRILL-ZONE へ着陸せよ。",
+      startZone: "PAD_A",
+      tiltLock: false,
+      gate: {
+        x: -32,
+        minAlt: 6.0,
+        maxAlt: 20.0,
+        halfW: 3.0,
+        visHalfW: 2.0,
+        required: true,
+        label: "PASS GATE",
+        doneLabel: "GATE OK",
+        labelPos: "TOP",
+        commPass: "[FLIGHT DIR] WIDE GATE CLEARED! LAND ON DRILL-ZONE"
+      },
+      target: "DRILL_ZONE",
+      commStart: "[FLIGHT DIR] STEP 3/7: PASS THROUGH WIDE GATE, THEN LAND ON DRILL-ZONE"
     },
     {
-      id: "SLIDE",
-      title: "3/5 SHORT SLIDE",
-      brief: "TILT RIGHT -> LAND DRILL-ZONE",
+      id: "SYS_CHECK",
+      title: "4/7 SYS CHECK",
+      brief: "OPEN [LOG] -> CLIMB 15M [STAR:GUIDE] -> LAND",
+      logOrder: "【次のテスト内容】このログを閉じたら離陸し、高度 15m 以上まで上昇せよ。上空で [STAR] ボタンを押して GUIDE モード（星座線表示）を確認したのち、DRILL-ZONE へ着陸せよ。",
+      startZone: "DRILL_ZONE",
       tiltLock: false,
+      scanAlt: 15.0,
+      scanLineHalfSpanM: 18,
       target: "DRILL_ZONE",
-      commStart: "[FLIGHT DIR] STEP 3: ATTITUDE UNLOCKED. FLY TO DRILL-ZONE"
+      commStart: "[FLIGHT DIR] STEP 4/7: OPEN [LOG] FIRST FOR YOUR NEXT FLIGHT ORDER.",
+      commLogDone: "[FLIGHT DIR] ORDER READ. CLIMB ABOVE 15M & SET [STAR: GUIDE].",
+      commStarOk: "[FLIGHT DIR] CONSTELLATION GUIDE CONFIRMED. LAND ON DRILL-ZONE."
     },
     {
       id: "PAD_B",
-      title: "4/5 PAD-B HOP",
-      brief: "FLY EAST -> LAND PAD-B (NARROW)",
+      title: "5/7 PAD-B FAULT",
+      brief: "TRIGGER [INJECT FAULT] & LAND ON PAD-B",
+      logOrder: "故障対処＆長距離飛行：[INJECT FAULT] を押して異常状態のまま東の狭小パッド PAD-B へ着陸せよ（途中の上空には通過任意のボーナスゲートあり／下を通過しても可）。",
+      startZone: "DRILL_ZONE",
+      tiltLock: false,
+      requireFault: true,
+      gate: {
+        x: 48,
+        minAlt: 22.0,
+        maxAlt: 31.0,
+        halfW: 3.0,
+        visHalfW: 1.8,
+        required: false,
+        label: "OPT GATE",
+        doneLabel: "BONUS OK",
+        labelPos: "BOTTOM",
+        commPass: "[FLIGHT DIR] BONUS HIGH GATE CLEARED! NICE FLYING"
+      },
+      target: "PAD_B",
+      commStart: "[FLIGHT DIR] STEP 5/7: PRESS [INJECT FAULT] AND LAND ON PAD-B."
+    },
+    {
+      id: "EMERG",
+      title: "6/7 EMERG & RETRY",
+      brief: "CLIMB >6M, FIRE [EMERG], THEN [RETRY]",
+      logOrder: "非常姿勢回復試験：高度 6m 以上へ上昇して [EMERG] を作動させ、その後 [RETRY] を押して最終訓練へ進め。",
+      startZone: "PAD_B",
       tiltLock: false,
       target: "PAD_B",
-      commStart: "[FLIGHT DIR] STEP 4: PROCEED TO PAD-B AND TOUCH DOWN"
+      commStart: "[FLIGHT DIR] STEP 6/7: CLIMB ABOVE 6M, TEST [EMERG], THEN PRESS [RETRY]."
     },
     {
       id: "DOCK",
-      title: "5/5 ORBITAL DOCKING",
+      title: "7/7 ORBITAL DOCKING",
       brief: "CLIMB TO MOTHERSHIP -> SOFT CAPTURE",
+      logOrder: "【帰還試験】母艦ランデブー：上空を周回する母艦（MOTHERSHIP）へ接近し、ドローグへ軟着艦して訓練課程を修了せよ。",
+      startZone: "PAD_B",
       tiltLock: false,
       target: "SHIP",
-      commStart: "[FLIGHT DIR] STEP 5: RENDEZVOUS WITH MOTHERSHIP OVERHEAD"
+      commStart: "[FLIGHT DIR] STEP 7/7: RENDEZVOUS WITH MOTHERSHIP OVERHEAD"
     }
   ];
 
   let assistEnabled = true;
   let trainZone = null;
-const trainState = {
+  const trainState = {
     step: 0,
+    lastTrackedStep: -1,
     completed: false,
     peakAlt: 0,
     hoverTimer: 0,
     retryTimer: 0,
     wasLanded: true,
-    lastGrade: ""
+    lastGrade: "",
+    starChecked: false,
+    logOpened: false,
+    logChecked: false,
+    emergTested: false,
+    retryTested: false,
+    gatePassed: false,
+    bonusGatePassed: false
   };
+
 
 // 外部シナリオエンジン（window.PODSIM_SCENARIOS から複数話数を自動ロード）
   const SCENARIO_LIST = Array.isArray(window.PODSIM_SCENARIOS) ? window.PODSIM_SCENARIOS : [];
@@ -1283,8 +1443,7 @@ function updateScenario(dt) {
         }
       }
 
-   
-  if (nodeCleared) {
+    if (nodeCleared) {
         prog.cleared[node.id] = true;
         if (autoMode === "LOOP" && node.clueLog) {
           scenarioState.loopBannerText = node.clueLog;
@@ -1592,25 +1751,22 @@ function resize() {
     simTime = 0;
     keyThrottle = 0;
 
- const isTrainDrill = currentEnvKey === "TRAIN" && !trainState.completed;
-    let startPad = pads[0];
-    if (isTrainDrill) {
-      if (trainState.step === 3 && trainZone) startPad = trainZone;
-      else if (trainState.step === 4 && pads[1]) startPad = pads[1];
-    }
+const isTrainDrill = currentEnvKey === "TRAIN" && !trainState.completed;
+    const activeTrainStep = isTrainDrill ? TRAIN_STEPS[trainState.step] : null;
+    const startPad = isTrainDrill ? getTrainStartPad(activeTrainStep) : pads[0];
     const isGround = Boolean(env.groundStart && startPad);
     const startX = isGround ? (startPad.x1 + startPad.x2) * 0.5 : (Math.random() - 0.5) * 70;
-    const startY = isGround ? (startPad.y - 2.35) : 8;
+    const startY = isGround ? (startPad.y - TRAIN_BTN_CFG.footOffsetM) : 8;
 
-const shipSpd = env.shipSpd ?? 3.0;
-    ship = { x: -40, y: -18, vx: shipSpd, bayOffsetY: 2.2, drogueY: 4.0 };   fault = { type: null, timer: 0, msg: "", dir: 1 };
+    const shipSpd = env.shipSpd ?? 3.0;
+    ship = { x: -40, y: -18, vx: shipSpd, bayOffsetY: 2.2, drogueY: 4.0 };
+    fault = { type: null, timer: 0, msg: "", dir: 1 };
     comm = { queue: [], active: null, timer: 0 };
     commFlags = { padAppr: false, shipAppr: false };
-  respawnTimer = 0;
-    loopPhase = "GO_PAD";
+    respawnTimer = 0;
+    loopPhase = AUTO_CFG.initialLoopPhase;
     loopTimer = 0;
     loopRotatePending = false;
-
     pod = {
       x: startX,
       y: startY,
@@ -1662,26 +1818,29 @@ const shipSpd = env.shipSpd ?? 3.0;
       }
     };
 
-    const gSample = sampleTerrain(pod.x);
+ const gSample = sampleTerrain(pod.x);
     cam.x = pod.x;
     cam.y = (pod.y + gSample.y) * 0.45;
- cam.radarAlt = Math.max(0, gSample.y - pod.y);
-  cam.zoom = computeTargetZoom(cam.radarAlt);
+    cam.radarAlt = Math.max(0, gSample.y - (pod.y + TRAIN_BTN_CFG.footOffsetM));
+    cam.zoom = computeTargetZoom(cam.radarAlt);
     trainState.peakAlt = 0;
     trainState.hoverTimer = 0;
     trainState.retryTimer = 0;
     trainState.wasLanded = isGround;
     trainState.lastGrade = "";
+    resetTrainStepFlags();
 
     if (currentEnvKey === "TRAIN" && !trainState.completed) {
       const stepObj = TRAIN_STEPS[trainState.step];
-      pod.targetPadIdx = stepObj.target === "PAD_A" ? 0 : (stepObj.target === "PAD_B" ? 1 : -1);
-      pod.statusReason = stepObj.title;
-      if (stepObj.target === "SHIP") {
-        ship.vx = TRAIN_CFG.dockShipSpd;
-        ship.x = Math.max(-TRAIN_CFG.shipPatrolBound + 20, Math.min(TRAIN_CFG.shipPatrolBound - 20, pod.x - 24));
+      if (stepObj) {
+        pod.targetPadIdx = stepObj.target === "PAD_A" ? 0 : (stepObj.target === "PAD_B" ? 1 : -1);
+        pod.statusReason = `DRILL ${trainState.step + 1}/${TRAIN_STEPS.length}: ${cleanTrainStepTitle(stepObj.title)}`;
+        if (stepObj.target === "SHIP") {
+          ship.vx = TRAIN_CFG.dockShipSpd;
+          ship.x = Math.max(-TRAIN_CFG.shipPatrolBound + 20, Math.min(TRAIN_CFG.shipPatrolBound - 20, pod.x - 24));
+        }
+        triggerDirectComm("SHIP", stepObj.commStart, 3.2);
       }
-      triggerDirectComm("SHIP", stepObj.commStart, 3.2);
     }
     updateEnvButtons();
   }
@@ -1690,76 +1849,59 @@ const shipSpd = env.shipSpd ?? 3.0;
     return Boolean(zone && pod.x >= zone.x1 + TRAIN_CFG.padMargin && pod.x <= zone.x2 - TRAIN_CFG.padMargin);
   }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-const TRAIN_BTN_CFG = {
+  const TRAIN_BTN_CFG = {
     guideModeName: "GUIDE",
-    sysCheckBeforeId: "PAD_B",
-    emergBeforeId: "DOCK",
-    faultDrillSec: 12.0,
+    footOffsetM: 2.35,
+    stepPrefixPattern: /^\d+\/\d+\s*/,
+    stepTitleSep: " ",
+    faultDrillSec: 20.0,
     emergMinAlt: 6.0,
     boxMaxWDesktop: 348,
     boxMaxWMobile: 252,
     boxHDesktop: 52,
-    boxHMobile: 42
+    boxHMobile: 42,
+    startZoneById: {
+      HOP: "PAD_A",
+      HOVER: "PAD_A",
+      SLIDE: "PAD_A",
+      SYS_CHECK: "DRILL_ZONE",
+      PAD_B: "DRILL_ZONE",
+      EMERG: "PAD_B",
+      DOCK: "PAD_B"
+    }
   };
 
-  function initTrainButtonDrillSteps() {
-    if (!Array.isArray(TRAIN_STEPS) || TRAIN_STEPS.some((s) => s.id === "SYS_CHECK")) return;
-    const sysCheckStep = {
-      id: "SYS_CHECK",
-      title: "SYS CHECK",
-      brief: "SET [STAR: GUIDE] & OPEN/CLOSE [LOG]",
-      target: "DRILL_ZONE",
-      tiltLock: false,
-      commStart: "[FLIGHT DIR] SYSTEMS CHECK: SWITCH [STAR] TO GUIDE AND CHECK [LOG]."
-    };
-    const padBIdx = TRAIN_STEPS.findIndex((s) => s.id === TRAIN_BTN_CFG.sysCheckBeforeId);
-    if (padBIdx >= 0) TRAIN_STEPS.splice(padBIdx, 0, sysCheckStep);
-    else TRAIN_STEPS.push(sysCheckStep);
-
-    const padBStep = TRAIN_STEPS.find((s) => s.id === TRAIN_BTN_CFG.sysCheckBeforeId);
-    if (padBStep) {
-      padBStep.requireFault = true;
-      padBStep.brief = "TRIGGER [INJECT FAULT] & LAND ON PAD-B";
-      padBStep.commStart = "[FLIGHT DIR] PRESS [INJECT FAULT] AND LAND ON PAD-B.";
-    }
-
-    const dockIdx = TRAIN_STEPS.findIndex((s) => s.id === TRAIN_BTN_CFG.emergBeforeId);
-    const emergStep = {
-      id: "EMERG",
-      title: "EMERG & RETRY",
-      brief: "CLIMB >6M, FIRE [EMERG], THEN [RETRY]",
-      target: "PAD_B",
-      tiltLock: false,
-      commStart: "[FLIGHT DIR] CLIMB ABOVE 6M, TEST [EMERG], THEN PRESS [RETRY]."
-    };
-    if (dockIdx >= 0) TRAIN_STEPS.splice(dockIdx, 0, emergStep);
-    else TRAIN_STEPS.push(emergStep);
+  function cleanTrainStepTitle(rawTitle) {
+    return String(rawTitle || "DRILL").replace(TRAIN_BTN_CFG.stepPrefixPattern, "");
   }
-  initTrainButtonDrillSteps();
+
+  function getTrainStartPad(stepObj) {
+    const zoneKey = (stepObj && (stepObj.startZone || TRAIN_BTN_CFG.startZoneById[stepObj.id])) || "PAD_A";
+    if (zoneKey === "DRILL_ZONE" && trainZone) return trainZone;
+    if (zoneKey === "PAD_B" && pads[1]) return pads[1];
+    return pads[0];
+  }
+
+  function renumberTrainStepTitles() {
+    if (!Array.isArray(TRAIN_STEPS)) return;
+    const total = TRAIN_STEPS.length;
+    for (let i = 0; i < total; i++) {
+      const st = TRAIN_STEPS[i];
+      if (!st) continue;
+      st.title = `${i + 1}/${total}${TRAIN_BTN_CFG.stepTitleSep}${cleanTrainStepTitle(st.title || st.id)}`;
+    }
+  }
+  renumberTrainStepTitles();
 
 
-  function resetTrainStepFlags() {
+function resetTrainStepFlags() {
     trainState.starChecked = false;
     trainState.logOpened = false;
     trainState.logChecked = false;
     trainState.emergTested = false;
     trainState.retryTested = false;
+    trainState.gatePassed = false;
+    trainState.bonusGatePassed = false;
   }
 
   function updateTrainDrill(dt) {
@@ -1783,7 +1925,8 @@ const TRAIN_BTN_CFG = {
       Math.abs(wrapAngle) > TRAIN_CFG.tipOverRad &&
       Math.hypot(pod.vx, pod.vy) < TRAIN_CFG.tipOverMaxSpd;
 
-    const drillFailed = pod.dockState === "FREE" && (
+  const waitingManualRetry = stepObj.id === "EMERG" && Boolean(trainState.emergTested);
+    const drillFailed = !waitingManualRetry && pod.dockState === "FREE" && (
       pod.status === "CRASHED" ||
       !pod.parts.hull ||
       !pod.parts.nozzle ||
@@ -1792,6 +1935,8 @@ const TRAIN_BTN_CFG = {
       tippedOver ||
       (pod.fuel <= 0 && !pod.refueling)
     );
+
+
     if (drillFailed) {
       if (trainState.retryTimer === 0) {
         const msg = (gearLost || gearExhausted)
@@ -1835,17 +1980,40 @@ const TRAIN_BTN_CFG = {
     }
     trainState.wasLanded = nowLanded;
 
-  // 各ステップの達成判定
+// 空中ゲート通過判定（必須ゲート／任意ボーナスゲート共通）
+    if (stepObj.gate && !nowLanded && pod.parts.hull) {
+      const g = stepObj.gate;
+      const alreadyDone = g.required ? trainState.gatePassed : trainState.bonusGatePassed;
+      if (!alreadyDone && Math.abs(pod.x - g.x) <= g.halfW) {
+        const gY = sampleTerrain(g.x).y;
+        const topY = gY - g.maxAlt;
+        const botY = gY - g.minAlt;
+        if (pod.y >= topY && pod.y <= botY) {
+          if (g.required) trainState.gatePassed = true;
+          else trainState.bonusGatePassed = true;
+          emitSparks(pod.x, pod.y, 10, 4.5);
+          if (g.commPass) triggerDirectComm("SHIP", g.commPass, 2.8);
+        }
+      }
+    }
+
+    // 各ステップの達成判定
     let cleared = false;
     if (stepObj.id === "SYS_CHECK") {
-      if (SKY_CFG.modes[starModeIdx] === TRAIN_BTN_CFG.guideModeName) {
-        trainState.starChecked = true;
-      }
       const modalEl = document.getElementById("scenarioModal");
       const modalOpen = Boolean(modalEl && modalEl.classList.contains("open"));
       if (modalOpen) trainState.logOpened = true;
-      if (trainState.logOpened && !modalOpen) trainState.logChecked = true;
-      if (trainState.starChecked && trainState.logChecked) {
+      if (!trainState.logChecked && trainState.logOpened && !modalOpen) {
+        trainState.logChecked = true;
+        if (stepObj.commLogDone) triggerDirectComm("SHIP", stepObj.commLogDone, 3.2);
+      }
+      const needAlt = stepObj.scanAlt || 15.0;
+      if (trainState.logChecked && !trainState.starChecked && !nowLanded &&
+          cam.radarAlt >= needAlt && SKY_CFG.modes[starModeIdx] === TRAIN_BTN_CFG.guideModeName) {
+        trainState.starChecked = true;
+        if (stepObj.commStarOk) triggerDirectComm("SHIP", stepObj.commStarOk, 3.0);
+      }
+      if (trainState.logChecked && trainState.starChecked && nowLanded && isPodOnZone(trainZone)) {
         cleared = true;
       }
     } else if (stepObj.id === "HOP") {
@@ -1853,24 +2021,39 @@ const TRAIN_BTN_CFG = {
         cleared = true;
       }
     } else if (stepObj.id === "HOVER") {
-      if (!nowLanded && cam.radarAlt >= stepObj.bandMin && cam.radarAlt <= stepObj.bandMax) {
-        trainState.hoverTimer = Math.min(stepObj.holdSec, trainState.hoverTimer + dt);
+      const wasHoldDone = trainState.hoverTimer >= stepObj.holdSec;
+      if (!wasHoldDone) {
+        const inBand = !nowLanded && cam.radarAlt >= stepObj.bandMin && cam.radarAlt <= stepObj.bandMax;
+        const speedOk = Math.abs(pod.vy) <= stepObj.maxAbsVy;
+        if (inBand && speedOk) {
+          trainState.hoverTimer = Math.min(stepObj.holdSec, trainState.hoverTimer + dt);
+          if (trainState.hoverTimer >= stepObj.holdSec && stepObj.commHoldDone) {
+            triggerDirectComm("SHIP", stepObj.commHoldDone, 2.8);
+          }
+        } else if (trainState.hoverTimer > 0) {
+          trainState.hoverTimer = Math.max(0, trainState.hoverTimer - dt * stepObj.decayRate);
+        }
       }
       if (trainState.hoverTimer >= stepObj.holdSec && nowLanded && isPodOnZone(pads[0])) {
         cleared = true;
       }
     } else if (stepObj.id === "SLIDE") {
+      const gateOk = !stepObj.gate || !stepObj.gate.required || trainState.gatePassed;
       if (nowLanded && isPodOnZone(trainZone)) {
-        cleared = true;
+        if (gateOk) cleared = true;
+        else pod.statusReason = "PASS WIDE GATE FIRST -> THEN LAND DRILL-ZONE";
       }
     } else if (stepObj.id === "PAD_B") {
+      if (stepObj.requireFault && fault && fault.type !== null) {
+        fault.timer = Math.max(fault.timer, TRAIN_BTN_CFG.faultDrillSec);
+      }
       const faultOk = !stepObj.requireFault || (fault && fault.type !== null);
       if (nowLanded && isPodOnZone(pads[1]) && faultOk) {
         cleared = true;
       }
     } else if (stepObj.id === "EMERG") {
-      if (trainState.emergTested && trainState.retryTested) {
-        cleared = true;
+      if (trainState.emergTested) {
+        pod.statusReason = "EMERG TEST OK - PRESS [RETRY] FOR DOCK DRILL";
       }
     } else if (stepObj.id === "DOCK") {
       if (pod.dockState === "CAPTURED" || pod.dockState === "STOWED") {
@@ -1880,7 +2063,7 @@ const TRAIN_BTN_CFG = {
 
     if (!cleared) return;
 
-    // 次ステップへ進行（燃料・脚ダンパーをリフレッシュ）
+    // 次ステップへ進行（燃料・脚ダンパー・訓練故障をリフレッシュ）
     trainState.step++;
     trainState.peakAlt = 0;
     trainState.hoverTimer = 0;
@@ -1888,16 +2071,18 @@ const TRAIN_BTN_CFG = {
     pod.legState.legL.crush = 0;
     pod.legState.legR.crush = 0;
     pod.lastImpactSpeed = 0;
+    fault = { type: null, timer: 0, msg: "", dir: 1 };
 
-    if (trainState.step >= TRAIN_STEPS.length) {
+  if (trainState.step >= TRAIN_STEPS.length) {
       trainState.completed = true;
       pod.targetPadIdx = -1;
-      pod.statusReason = "ALL DRILLS COMPLETE - CLEARED FOR MOON OPS";
-      triggerDirectComm("SHIP", "[FLIGHT DIR] QUALIFICATION COMPLETE. SELECT 1:MOON TO DEPLOY", 4.5);
+      pod.statusReason = "ALL DRILLS COMPLETE - FREE FLIGHT / STORY READY";
+      triggerDirectComm("SHIP", "[FLIGHT DIR] QUALIFICATION COMPLETE. CHOOSE STORY OR FREE FLIGHT", 4.5);
+      showTrainCompleteBanner(true);
     } else {
       const nextStep = TRAIN_STEPS[trainState.step];
       pod.targetPadIdx = nextStep.target === "PAD_A" ? 0 : (nextStep.target === "PAD_B" ? 1 : -1);
-      pod.statusReason = `${nextStep.title} READY`;
+      pod.statusReason = `DRILL ${trainState.step + 1}/${TRAIN_STEPS.length}: ${cleanTrainStepTitle(nextStep.title)} READY`;
       if (nextStep.target === "SHIP") {
         ship.vx = TRAIN_CFG.dockShipSpd;
         ship.x = Math.max(-TRAIN_CFG.shipPatrolBound + 20, Math.min(TRAIN_CFG.shipPatrolBound - 20, pod.x - 24));
@@ -2072,11 +2257,15 @@ function triggerAutoLand() {
     loopTimer = timerVal;
   }
 
- function manualReset() {
+function manualReset() {
     if (currentEnvKey === "TRAIN" && autoMode === "OFF" && !trainState.completed) {
       const st = TRAIN_STEPS[trainState.step];
       if (st && st.id === "EMERG" && trainState.emergTested) {
-        trainState.retryTested = true;
+        trainState.step++;
+        trainState.lastTrackedStep = trainState.step;
+        if (trainState.step >= TRAIN_STEPS.length) {
+          trainState.completed = true;
+        }
       }
     }
     resetSim();
@@ -2084,6 +2273,7 @@ function triggerAutoLand() {
       stowPodInBay("STANDBY IN MOTHERSHIP BAY", LOOP_CFG.manualRetryTimer);
     }
   }
+
 
   function injectFault() {
     if (!pod || !pod.parts.hull || pod.dockState === "STOWED") return;
@@ -2778,6 +2968,17 @@ if (runCommandGNC(dt)) return;
     pod.throttle = (pod.fuel > 0 && pod.parts.nozzle) ? outThrottle : 0;
     pod.rcsInput = (pod.fuel > 0) ? outRcs : 0;
   }
+
+
+
+
+
+
+
+
+
+
+
 
 // 高度連動スムーズズーム目標倍率
   function computeTargetZoom(alt) {
@@ -3803,26 +4004,160 @@ function resolvePodCollisions(mass, inertia) {
         ctx.fillText(reached ? "ALT 4M OK -> TOUCH DOWN" : "TARGET ALT: 4.0M", (lp1.x + lp2.x) * 0.5, lp1.y - 6);
       }
 
-      if (activeStep && activeStep.id === "HOVER" && pads[0]) {
-        const topY = pads[0].y - 2.35 - activeStep.bandMax;
-        const botY = pads[0].y - 2.35 - activeStep.bandMin;
-        const pTopLeft = worldToScreen(pads[0].x1 - 4, topY);
-        const pBotRight = worldToScreen(pads[0].x2 + 4, botY);
-        const inBand = cam.radarAlt >= activeStep.bandMin && cam.radarAlt <= activeStep.bandMax;
+    if (activeStep && activeStep.id === "HOVER" && pads[0]) {
+        const topY = pads[0].y - TRAIN_BTN_CFG.footOffsetM - activeStep.bandMax;
+        const botY = pads[0].y - TRAIN_BTN_CFG.footOffsetM - activeStep.bandMin;
+        const pTopLeft = worldToScreen(pads[0].x1 - activeStep.bandExtendX, topY);
+        const pBotRight = worldToScreen(pads[0].x2 + activeStep.bandExtendX, botY);
+        const rectW = pBotRight.x - pTopLeft.x;
+        const rectH = pBotRight.y - pTopLeft.y;
+        const inBand = pod.status !== "LANDED" && cam.radarAlt >= activeStep.bandMin && cam.radarAlt <= activeStep.bandMax;
+        const speedOk = Math.abs(pod.vy) <= activeStep.maxAbsVy;
         const doneHold = trainState.hoverTimer >= activeStep.holdSec;
-        ctx.fillStyle = doneHold
-          ? "rgba(85, 255, 170, 0.14)"
-          : (inBand ? "rgba(103, 243, 255, 0.18)" : "rgba(103, 243, 255, 0.08)");
-        ctx.strokeStyle = doneHold ? "#55ffaa" : "#67f3ff";
+        const vis = activeStep.vis;
+
+        let fillStyle = vis.idleFill;
+        let strokeStyle = vis.idleStroke;
+        let holdLabel = `HOVER BAND ${trainState.hoverTimer.toFixed(1)} / ${activeStep.holdSec.toFixed(1)}s`;
+        if (doneHold) {
+          fillStyle = vis.doneFill;
+          strokeStyle = vis.doneStroke;
+          holdLabel = "HOVER OK -> LAND PAD-A";
+        } else if (inBand && speedOk) {
+          fillStyle = vis.holdFill;
+          strokeStyle = vis.holdStroke;
+          holdLabel = `HOLDING ${trainState.hoverTimer.toFixed(1)} / ${activeStep.holdSec.toFixed(1)}s`;
+        } else if (inBand && !speedOk) {
+          fillStyle = vis.fastFill;
+          strokeStyle = vis.fastStroke;
+          holdLabel = `SLOW DOWN (V:${Math.abs(pod.vy).toFixed(1)}/${activeStep.maxAbsVy.toFixed(1)} m/s)`;
+        }
+
+        ctx.fillStyle = fillStyle;
+        ctx.strokeStyle = strokeStyle;
         ctx.lineWidth = 1.2;
-        ctx.fillRect(pTopLeft.x, pTopLeft.y, pBotRight.x - pTopLeft.x, pBotRight.y - pTopLeft.y);
-        ctx.strokeRect(pTopLeft.x, pTopLeft.y, pBotRight.x - pTopLeft.x, pBotRight.y - pTopLeft.y);
-        ctx.fillStyle = doneHold ? "#55ffaa" : "#67f3ff";
+        ctx.fillRect(pTopLeft.x, pTopLeft.y, rectW, rectH);
+        ctx.strokeRect(pTopLeft.x, pTopLeft.y, rectW, rectH);
+
+        const ratio = Math.max(0, Math.min(1, trainState.hoverTimer / activeStep.holdSec));
+        if (ratio > 0) {
+          ctx.fillStyle = strokeStyle;
+          ctx.fillRect(pTopLeft.x, pBotRight.y - activeStep.progBarH, rectW * ratio, activeStep.progBarH);
+        }
+
+        ctx.fillStyle = strokeStyle;
         ctx.textAlign = "center";
-        const holdLabel = doneHold
-          ? "HOVER OK -> LAND PAD-A"
-          : `HOVER BAND ${trainState.hoverTimer.toFixed(1)} / ${activeStep.holdSec.toFixed(1)}s`;
-        ctx.fillText(holdLabel, (pTopLeft.x + pBotRight.x) * 0.5, pTopLeft.y - 6);
+        ctx.fillText(holdLabel, pTopLeft.x + rectW * 0.5, pTopLeft.y - 6);
+      }
+
+      if (activeStep && activeStep.id === "EMERG" && !trainState.emergTested && pod && pod.parts.hull) {
+        const gBase = sampleTerrain(pod.x);
+        const targetAlt = TRAIN_BTN_CFG.emergMinAlt;
+        const lineY = gBase.y - TRAIN_BTN_CFG.footOffsetM - targetAlt;
+        const halfSpan = NAV_CFG.emergLineHalfSpanM;
+        const lp1 = worldToScreen(pod.x - halfSpan, lineY);
+        const lp2 = worldToScreen(pod.x + halfSpan, lineY);
+        const reached = cam.radarAlt >= targetAlt;
+        ctx.strokeStyle = reached ? "#55ffaa" : "#ff9f5a";
+        ctx.setLineDash([6, 4]);
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(lp1.x, lp1.y);
+        ctx.lineTo(lp2.x, lp2.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = reached ? "#55ffaa" : "#ff9f5a";
+        ctx.textAlign = "center";
+      ctx.fillText(
+          reached ? "ALT 6M OK -> PRESS [EMERG]" : `TARGET ALT: ${targetAlt.toFixed(1)}M -> [EMERG]`,
+          (lp1.x + lp2.x) * 0.5,
+          lp1.y - 6
+        );
+      }
+
+      if (activeStep && activeStep.id === "SYS_CHECK" && trainState.logChecked && !trainState.starChecked && pod && pod.parts.hull) {
+        const gBase = sampleTerrain(pod.x);
+        const targetAlt = activeStep.scanAlt || 15.0;
+        const lineY = gBase.y - TRAIN_BTN_CFG.footOffsetM - targetAlt;
+        const halfSpan = activeStep.scanLineHalfSpanM || 18;
+        const lp1 = worldToScreen(pod.x - halfSpan, lineY);
+        const lp2 = worldToScreen(pod.x + halfSpan, lineY);
+        const reached = cam.radarAlt >= targetAlt;
+        ctx.strokeStyle = reached ? "#ffd166" : "#67f3ff";
+        ctx.setLineDash([6, 4]);
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(lp1.x, lp1.y);
+        ctx.lineTo(lp2.x, lp2.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = reached ? "#ffd166" : "#67f3ff";
+        ctx.textAlign = "center";
+        ctx.fillText(
+          reached ? "ALT 15M OK -> PRESS [STAR: GUIDE]" : `TARGET ALT: ${targetAlt.toFixed(1)}M -> [STAR: GUIDE]`,
+          (lp1.x + lp2.x) * 0.5,
+          lp1.y - 6
+        );
+      }
+
+      if (activeStep && activeStep.gate) {
+        const g = activeStep.gate;
+        const passed = g.required ? trainState.gatePassed : trainState.bonusGatePassed;
+        const gY = sampleTerrain(g.x).y;
+        const pTL = worldToScreen(g.x - g.visHalfW, gY - g.maxAlt);
+        const pBR = worldToScreen(g.x + g.visHalfW, gY - g.minAlt);
+        const gw = pBR.x - pTL.x;
+        const gh = pBR.y - pTL.y;
+        const lipTick = Math.max(4, Math.min(10, gh * 0.10));
+        const strokeCol = passed ? "#55ffaa" : (g.required ? "#ffd166" : "#67f3ff");
+        const fillCol = passed
+          ? "rgba(85, 255, 170, 0.12)"
+          : (g.required ? "rgba(255, 209, 102, 0.10)" : "rgba(103, 243, 255, 0.08)");
+
+        ctx.save();
+        ctx.fillStyle = fillCol;
+        ctx.fillRect(pTL.x, pTL.y, gw, gh);
+
+        // 左右の破線サイドレール
+        ctx.strokeStyle = strokeCol;
+        ctx.lineWidth = 1.1;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(pTL.x, pTL.y); ctx.lineTo(pTL.x, pBR.y);
+        ctx.moveTo(pBR.x, pTL.y); ctx.lineTo(pBR.x, pBR.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // 上端・下端のソリッドブラケット（2つ目は下端ブラケットが画面上から覗く）
+        ctx.lineWidth = g.required ? 2.4 : 2.2;
+        ctx.beginPath();
+        ctx.moveTo(pTL.x - 4, pTL.y); ctx.lineTo(pBR.x + 4, pTL.y);
+        ctx.moveTo(pTL.x - 4, pTL.y); ctx.lineTo(pTL.x - 4, pTL.y + lipTick);
+        ctx.moveTo(pBR.x + 4, pTL.y); ctx.lineTo(pBR.x + 4, pTL.y + lipTick);
+        ctx.moveTo(pTL.x - 4, pBR.y); ctx.lineTo(pBR.x + 4, pBR.y);
+        ctx.moveTo(pTL.x - 4, pBR.y); ctx.lineTo(pTL.x - 4, pBR.y - lipTick);
+        ctx.moveTo(pBR.x + 4, pBR.y); ctx.lineTo(pBR.x + 4, pBR.y - lipTick);
+        ctx.stroke();
+
+        // 通過方向シェブロン（東向き >）
+        const midX = (pTL.x + pBR.x) * 0.5;
+        const midY = (pTL.y + pBR.y) * 0.5;
+        const chev = Math.max(4, Math.min(8, gw * 0.25));
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(midX - chev * 0.5, midY - chev);
+        ctx.lineTo(midX + chev * 0.5, midY);
+        ctx.lineTo(midX - chev * 0.5, midY + chev);
+        ctx.stroke();
+
+        // ラベル表示（1つ目は上端、2つ目は下端ブラケット直下に出して好奇心を刺激）
+        ctx.fillStyle = strokeCol;
+        ctx.font = "10px Consolas, monospace";
+        ctx.textAlign = "center";
+        const tag = passed ? g.doneLabel : g.label;
+        const lblY = g.labelPos === "BOTTOM" ? (pBR.y + 13) : (pTL.y - 6);
+        ctx.fillText(tag, midX, lblY);
+        ctx.restore();
       }
     }
 
@@ -4197,10 +4532,500 @@ function resolvePodCollisions(mass, inertia) {
     }
    ctx.stroke();
 
- renderHUD(w, h);
-   renderTrainDrillOverlay(w, h);
+renderNavCompass(w, h);
+    renderTouchThumbGuide(w, h);
+  syncTrainButtonBlink();
+    renderHUD(w, h);
+    renderPodButtonCue(w, h);
+    renderTrainDrillOverlay(w, h);
     renderScenarioOverlay(w, h);
     renderCommsOverlay(w, h);
+  }
+
+  // ポッド周囲コンパス（0:TRAIN=1針 / 本編・自由飛行=2針）
+  const NAV_CFG = {
+    radiusDesktopPx: 68,
+    radiusMobilePx: 54,
+    subRadiusOffsetPx: -11,
+    minDistM: 14,
+    fadeSpanM: 12,
+    mainTipLenPx: 9,
+    mainWingHalfPx: 5.2,
+    subTipLenPx: 7,
+   subWingHalfPx: 4.0,
+    labelGapPx: 7,
+    labelFontDesktopPx: 10,
+    labelFontMobilePx: 9,
+    labelScreenPadPx: 6,
+    edgePadPx: 26,
+    emergLineHalfSpanM: 14,
+    padColor: "#67f3ff",
+    zoneColor: "#ffd166",
+    shipColor: "#55ffaa",
+    shipUrgentColor: "#ff9f5a",
+    ringColor: "rgba(103, 243, 255, 0.14)"
+  };
+
+  let navCompassEnabled = true;
+
+  function resolveStoryNavTarget(sc, prog) {
+    if (!sc || !prog || prog.solved) return null;
+    const node = sc.nodes.find((n) => n.env === currentEnvKey && !prog.cleared[n.id] && isScenarioNodeUnlocked(n, prog));
+    if (!node) return null;
+    const tr = node.trigger || {};
+    if (tr.type === "LAND_PAD" || tr.type === "HOLD_PAD" || tr.type === "LAND_WITH_FAULT") {
+      const idx = tr.padIndex === 1 ? 1 : 0;
+      const p = pads[idx];
+      return p ? { x: (p.x1 + p.x2) * 0.5, y: p.y, label: idx === 1 ? "PAD-B" : "PAD-A", color: NAV_CFG.padColor } : null;
+    }
+    if (tr.type === "COMPARE_PADS") {
+      const vp = prog.visitedPads[node.id] || { a: false, b: false };
+      const idx = !vp.a ? 0 : 1;
+      const p = pads[idx];
+      return p ? { x: (p.x1 + p.x2) * 0.5, y: p.y, label: idx === 1 ? "PAD-B" : "PAD-A", color: NAV_CFG.padColor } : null;
+    }
+    if (tr.type === "PAD_ASCENT_PAD") {
+      const step = prog.multiSteps[node.id] || 0;
+      if (step === 0 || step === 2) {
+        const idx = step === 0
+          ? (tr.startPadIndex !== undefined ? tr.startPadIndex : 0)
+          : (tr.endPadIndex !== undefined ? tr.endPadIndex : 1);
+        const p = pads[idx];
+        return p ? { x: (p.x1 + p.x2) * 0.5, y: p.y, label: idx === 1 ? "PAD-B" : "PAD-A", color: NAV_CFG.padColor } : null;
+      }
+      return null;
+    }
+    if (tr.type === "LAND_PAD_THEN_DOCK") {
+      if (!prog.phase1[node.id]) {
+        const idx = tr.padIndex === 1 ? 1 : 0;
+        const p = pads[idx];
+        return p ? { x: (p.x1 + p.x2) * 0.5, y: p.y, label: idx === 1 ? "PAD-B" : "PAD-A", color: NAV_CFG.padColor } : null;
+      }
+      return { preferShip: true };
+    }
+    return null;
+  }
+
+function drawCompassNeedle(cx, cy, radius, outerRadius, targetX, targetY, label, color, isPrimary, compact) {
+    const dx = targetX - pod.x;
+    const dy = targetY - pod.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist <= NAV_CFG.minDistM) return;
+
+    const alpha = Math.max(0, Math.min(1, (dist - NAV_CFG.minDistM) / NAV_CFG.fadeSpanM));
+    const ang = Math.atan2(dy, dx);
+    const ux = Math.cos(ang);
+    const uy = Math.sin(ang);
+    const tipX = cx + ux * radius;
+    const tipY = cy + uy * radius;
+    const tipLen = isPrimary ? NAV_CFG.mainTipLenPx : NAV_CFG.subTipLenPx;
+    const wing = isPrimary ? NAV_CFG.mainWingHalfPx : NAV_CFG.subWingHalfPx;
+
+    ctx.save();
+    ctx.globalAlpha = isPrimary ? alpha * 0.92 : alpha * 0.72;
+    ctx.translate(tipX, tipY);
+    ctx.rotate(ang);
+    ctx.fillStyle = color;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = isPrimary ? 1.5 : 1.1;
+    ctx.beginPath();
+    ctx.moveTo(tipLen * 0.5, 0);
+    ctx.lineTo(-tipLen * 0.5, -wing);
+    ctx.lineTo(-tipLen * 0.2, 0);
+    ctx.lineTo(-tipLen * 0.5, wing);
+    ctx.closePath();
+    if (isPrimary) ctx.fill();
+    else ctx.stroke();
+    ctx.restore();
+
+    const text = `${label} ${Math.round(dist)}m`;
+    const fontPx = compact ? NAV_CFG.labelFontMobilePx : NAV_CFG.labelFontDesktopPx;
+    ctx.save();
+    ctx.font = `${fontPx}px Consolas, monospace`;
+    const halfW = ctx.measureText(text).width * 0.5;
+    const halfH = fontPx * 0.5;
+    const baseR = Math.max(radius, outerRadius) + tipLen * 0.5 + NAV_CFG.labelGapPx;
+    const rawLx = cx + ux * (baseR + halfW);
+    const rawLy = cy + uy * (baseR + halfH);
+    const lx = Math.max(halfW + NAV_CFG.labelScreenPadPx, Math.min(viewW - halfW - NAV_CFG.labelScreenPadPx, rawLx));
+    const ly = Math.max(halfH + NAV_CFG.labelScreenPadPx, Math.min(viewH - halfH - NAV_CFG.labelScreenPadPx, rawLy));
+
+    ctx.globalAlpha = isPrimary ? alpha * 0.90 : alpha * 0.68;
+    ctx.fillStyle = color;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, lx, ly);
+    ctx.restore();
+  }
+
+  function renderNavCompass(w, h) {
+    if (!navCompassEnabled || !pod || !pod.parts.hull || pod.dockState !== "FREE") return;
+    const topH = typeof getTopbarHeight === "function" ? getTopbarHeight() : 48;
+    const compact = w < 640 || (typeof isMobileHud === "function" && isMobileHud());
+    const pScr = worldToScreen(pod.x, pod.y);
+    const radius = compact ? NAV_CFG.radiusMobilePx : NAV_CFG.radiusDesktopPx;
+    const cx = Math.max(radius + NAV_CFG.edgePadPx, Math.min(w - radius - NAV_CFG.edgePadPx, pScr.x));
+    const cy = Math.max(topH + radius + NAV_CFG.edgePadPx, Math.min(h - radius - NAV_CFG.edgePadPx, pScr.y));
+
+    const needles = [];
+    const shipTarget = ship
+      ? { x: ship.x, y: ship.y + ship.drogueY, label: "SHIP" }
+      : null;
+
+   if (currentEnvKey === "TRAIN" && autoMode === "OFF" && !trainState.completed) {
+      // 訓練中は1針のみ（必須ゲート未通過時はGATEを優先）
+      const st = TRAIN_STEPS[trainState.step];
+      if (st) {
+        if (st.gate && st.gate.required && !trainState.gatePassed) {
+          const gGate = sampleTerrain(st.gate.x);
+          const gateMidY = gGate.y - (st.gate.minAlt + st.gate.maxAlt) * 0.5;
+          needles.push({ x: st.gate.x, y: gateMidY, label: "GATE", color: NAV_CFG.zoneColor, primary: true });
+        } else if (st.target === "SHIP" && shipTarget) {
+          needles.push({ ...shipTarget, color: NAV_CFG.shipColor, primary: true });
+        } else if (st.target === "DRILL_ZONE" && trainZone) {
+          needles.push({ x: (trainZone.x1 + trainZone.x2) * 0.5, y: trainZone.y, label: "ZONE", color: NAV_CFG.zoneColor, primary: true });
+        } else if (st.target === "PAD_B" && pads[1]) {
+          needles.push({ x: (pads[1].x1 + pads[1].x2) * 0.5, y: pads[1].y, label: "PAD-B", color: NAV_CFG.padColor, primary: true });
+        } else if (st.target === "PAD_A" && pads[0]) {
+          needles.push({ x: (pads[0].x1 + pads[0].x2) * 0.5, y: pads[0].y, label: "PAD-A", color: NAV_CFG.padColor, primary: true });
+        }
+      }
+    } else {
+      // ストーリー・自由飛行時は2針（地表目標＋母艦）
+      const sc = typeof getActiveScenario === "function" ? getActiveScenario() : null;
+      const prog = sc ? getScenarioProgress(sc) : null;
+      const storyTarget = resolveStoryNavTarget(sc, prog);
+      const gearDamaged = !pod.parts.legL || !pod.parts.legR;
+      const shipPriority = Boolean(
+        gearDamaged ||
+        (storyTarget && storyTarget.preferShip) ||
+        autoMode === "SHIP" ||
+        (autoMode === "LOOP" && (loopPhase === "RETURN_SHIP" || loopPhase === "ABORT_SHIP"))
+      );
+
+      let padTarget = null;
+      if (storyTarget && !storyTarget.preferShip) {
+        padTarget = storyTarget;
+      } else {
+        const idx = pod.targetPadIdx >= 0 && pads[pod.targetPadIdx] ? pod.targetPadIdx : 0;
+        const p = pads[idx];
+        if (p) {
+          padTarget = { x: (p.x1 + p.x2) * 0.5, y: p.y, label: idx === 1 ? "PAD-B" : "PAD-A", color: NAV_CFG.padColor };
+        }
+      }
+
+      if (padTarget) {
+        needles.push({ ...padTarget, primary: !shipPriority });
+      }
+      if (shipTarget) {
+        needles.push({
+          ...shipTarget,
+          color: gearDamaged ? NAV_CFG.shipUrgentColor : NAV_CFG.shipColor,
+          primary: shipPriority
+        });
+      }
+    }
+
+    if (needles.length === 0) return;
+
+    const hasVisibleNeedle = needles.some((n) => Math.hypot(n.x - pod.x, n.y - pod.y) > NAV_CFG.minDistM);
+    if (!hasVisibleNeedle) return;
+
+    ctx.save();
+    ctx.strokeStyle = NAV_CFG.ringColor;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius - 4, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+  for (let i = 0; i < needles.length; i++) {
+      const n = needles[i];
+      const r = n.primary ? radius : radius + NAV_CFG.subRadiusOffsetPx;
+      drawCompassNeedle(cx, cy, r, radius, n.x, n.y, n.label, n.color, n.primary, compact);
+    }
+  }
+
+  // スマホ初回両手親指ガイド＆訓練ボタン点滅誘導
+  const DRILL_BLINK_CFG = {    className: "drill-blink",
+    topbarId: "topbar",
+    btnIds: {
+      star: "btnStarMode",
+      log: "btnScenarioLog",
+      closeLog: "btnCloseScModal",
+      fault: "btnFault",
+      emerg: "btnEmerg",
+      reset: "btnReset"
+    }
+  };
+
+  const TOUCH_GUIDE_CFG = {
+    frameStepSec: 1 / 60,
+    detectThr: 0.06,
+    fadeSpeed: 2.2,
+    boxWDesktop: 156,
+    boxWMobile: 132,
+    boxMaxRatioW: 0.42,
+    boxH: 74,
+    sidePad: 14,
+    bottomPadDesktop: 74,
+    bottomPadMobile: 60,
+    leftColor: "103, 243, 255",
+    rightColor: "255, 209, 102"
+  };
+
+  const touchGuideState = {
+    leftDone: false,
+    rightDone: false,
+    leftAlpha: 1,
+    rightAlpha: 1,
+    lastBlinkId: ""
+  };
+
+  function isTouchEnvironment() {
+    return (
+      (typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches) ||
+      "ontouchstart" in window ||
+      (typeof isMobileHud === "function" && isMobileHud())
+    );
+  }
+
+  function renderTouchThumbGuide(w, h) {
+    if (!isTouchEnvironment()) return;
+    if (currentEnvKey !== "TRAIN" || autoMode !== "OFF" || trainState.completed) return;
+
+    const activeStep = TRAIN_STEPS[trainState.step];
+    const allowTilt = Boolean(activeStep && !activeStep.tiltLock);
+
+    if (typeof touchLeft !== "undefined" && touchLeft.value > TOUCH_GUIDE_CFG.detectThr) {
+      touchGuideState.leftDone = true;
+    }
+    if (allowTilt && typeof touchRight !== "undefined" && Math.abs(touchRight.value) > TOUCH_GUIDE_CFG.detectThr) {
+      touchGuideState.rightDone = true;
+    }
+    if (touchGuideState.leftDone) {
+      touchGuideState.leftAlpha = Math.max(0, touchGuideState.leftAlpha - TOUCH_GUIDE_CFG.frameStepSec * TOUCH_GUIDE_CFG.fadeSpeed);
+    }
+    if (touchGuideState.rightDone) {
+      touchGuideState.rightAlpha = Math.max(0, touchGuideState.rightAlpha - TOUCH_GUIDE_CFG.frameStepSec * TOUCH_GUIDE_CFG.fadeSpeed);
+    }
+
+    const rightVisAlpha = allowTilt ? touchGuideState.rightAlpha : 0;
+    if (touchGuideState.leftAlpha <= 0.01 && rightVisAlpha <= 0.01) return;
+
+    const compact = w < 640;
+    const bw = Math.min(compact ? TOUCH_GUIDE_CFG.boxWMobile : TOUCH_GUIDE_CFG.boxWDesktop, w * TOUCH_GUIDE_CFG.boxMaxRatioW);
+    const bh = TOUCH_GUIDE_CFG.boxH;
+    const bottomPad = compact ? TOUCH_GUIDE_CFG.bottomPadMobile : TOUCH_GUIDE_CFG.bottomPadDesktop;
+    const by = h - bh - bottomPad;
+
+    const drawThumbBox = (bx, alpha, rgb, line1, line2, line3) => {
+      if (alpha <= 0.01) return;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = `rgba(${rgb}, 0.08)`;
+      ctx.strokeStyle = `rgba(${rgb}, 0.62)`;
+      ctx.lineWidth = 1;
+      ctx.setLineDash([5, 4]);
+      ctx.fillRect(bx, by, bw, bh);
+      ctx.strokeRect(bx, by, bw, bh);
+      ctx.setLineDash([]);
+      ctx.fillStyle = `rgba(${rgb}, 0.95)`;
+      ctx.textAlign = "center";
+      ctx.font = compact ? "10px Consolas, monospace" : "11px Consolas, monospace";
+      ctx.fillText(line1, bx + bw * 0.5, by + 21, bw - 10);
+      ctx.fillStyle = "rgba(220, 240, 255, 0.88)";
+      ctx.font = compact ? "9px Consolas, monospace" : "10px Consolas, monospace";
+      ctx.fillText(line2, bx + bw * 0.5, by + 40, bw - 10);
+      ctx.fillText(line3, bx + bw * 0.5, by + 56, bw - 10);
+      ctx.restore();
+    };
+
+    drawThumbBox(
+      TOUCH_GUIDE_CFG.sidePad,
+      touchGuideState.leftAlpha,
+      TOUCH_GUIDE_CFG.leftColor,
+      "LEFT THUMB",
+      "SLIDE UP / DOWN",
+      "THRUST (PARTIAL OK)"
+    );
+    drawThumbBox(
+      w - bw - TOUCH_GUIDE_CFG.sidePad,
+      rightVisAlpha,
+      TOUCH_GUIDE_CFG.rightColor,
+      "RIGHT THUMB",
+      "SLIDE LEFT / RIGHT",
+      "TILT / RCS CONTROL"
+    );
+  }
+
+  function syncTrainButtonBlink() {
+    let targetId = "";
+    if (currentEnvKey === "TRAIN" && autoMode === "OFF" && !trainState.completed) {
+      const st = TRAIN_STEPS[trainState.step];
+      if (st) {
+       if (st.id === "SYS_CHECK") {
+          if (!trainState.logChecked) {
+            const modalEl = document.getElementById("scenarioModal");
+            const modalOpen = Boolean(modalEl && modalEl.classList.contains("open"));
+            targetId = modalOpen ? DRILL_BLINK_CFG.btnIds.closeLog : DRILL_BLINK_CFG.btnIds.log;
+          } else if (!trainState.starChecked &&
+                     cam.radarAlt >= (st.scanAlt || 15.0) &&
+                     SKY_CFG.modes[starModeIdx] !== TRAIN_BTN_CFG.guideModeName) {
+            targetId = DRILL_BLINK_CFG.btnIds.star;
+          }
+        } else if (st.id === "PAD_B" && st.requireFault) {
+          if (!fault || !fault.type) targetId = DRILL_BLINK_CFG.btnIds.fault;
+        } else if (st.id === "EMERG") {
+          if (!trainState.emergTested) {
+            if (cam.radarAlt >= TRAIN_BTN_CFG.emergMinAlt) targetId = DRILL_BLINK_CFG.btnIds.emerg;
+          } else {
+            targetId = DRILL_BLINK_CFG.btnIds.reset;
+          }
+        }
+      }
+    }
+
+    if (touchGuideState.lastBlinkId === targetId) return;
+    if (touchGuideState.lastBlinkId) {
+      const prevEl = document.getElementById(touchGuideState.lastBlinkId);
+      if (prevEl) prevEl.classList.remove(DRILL_BLINK_CFG.className);
+    }
+    touchGuideState.lastBlinkId = targetId;
+    if (targetId) {
+      const nextEl = document.getElementById(targetId);
+      if (nextEl) {
+        nextEl.classList.add(DRILL_BLINK_CFG.className);
+       if (nextEl.closest(`#${DRILL_BLINK_CFG.topbarId}`) && typeof nextEl.scrollIntoView === "function") {
+          nextEl.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+        }
+      }
+    }
+  }
+
+  // ポッド基準のボタン押下ナビ（視線誘導バッジ＋上部ボタン直下への動的サイトライン）
+  const BTN_CUE_CFG = {
+    showSightline: true,
+    podOffsetYDesktopPx: 62,
+    podOffsetYMobilePx: 50,
+    bobAmpPx: 4.0,
+    bobFreq: 6.5,
+    boxHDesktop: 24,
+    boxHMobile: 21,
+    boxPadX: 10,
+    arrowSpacePx: 14,
+    edgePadPx: 12,
+    minTopGapDesktopPx: 26,
+    minTopGapMobilePx: 64,
+    bottomPadPx: 74,
+    topbarPtrGapPx: 3,
+    ptrHalfW: 5.5,
+    ptrH: 7.0,
+    dashPattern: [5, 5],
+    dashSpeed: 34,
+    borderColor: "#ffd166",
+    textColor: "#ffd166",
+    bgColor: "rgba(10, 18, 28, 0.90)",
+    lineColor: "rgba(255, 209, 102, 0.48)",
+    labels: {
+      btnStarMode: "PUSH [STAR]",
+      btnScenarioLog: "PUSH [LOG]",
+      btnFault: "PUSH [INJECT FAULT]",
+      btnEmerg: "PUSH [EMERG]",
+      btnReset: "PUSH [RETRY]"
+    }
+  };
+
+  function renderPodButtonCue(w, h) {
+    if (currentEnvKey !== "TRAIN" || autoMode !== "OFF" || trainState.completed) return;
+    const targetId = touchGuideState.lastBlinkId;
+    if (!targetId || targetId === DRILL_BLINK_CFG.btnIds.closeLog) return;
+
+    const btnEl = document.getElementById(targetId);
+    if (!btnEl || !btnEl.closest(`#${DRILL_BLINK_CFG.topbarId}`)) return;
+
+    const mobileMode = typeof isMobileHud === "function" && isMobileHud();
+    const compact = w < 640 || mobileMode;
+    const topH = typeof getTopbarHeight === "function" ? getTopbarHeight() : 48;
+    const rect = btnEl.getBoundingClientRect();
+    const btnCx = Math.max(
+      BTN_CUE_CFG.edgePadPx + BTN_CUE_CFG.ptrHalfW,
+      Math.min(w - BTN_CUE_CFG.edgePadPx - BTN_CUE_CFG.ptrHalfW, rect.left + rect.width * 0.5)
+    );
+    const ptrTipY = Math.max(topH, rect.bottom) + BTN_CUE_CFG.topbarPtrGapPx;
+
+    const baseScr = (pod && pod.parts.hull)
+      ? worldToScreen(pod.x, pod.y)
+      : { x: w * 0.5, y: h * 0.52 };
+
+    const label = BTN_CUE_CFG.labels[targetId] || "PUSH BUTTON";
+    const fontPx = compact ? 10 : 12;
+    const boxH = compact ? BTN_CUE_CFG.boxHMobile : BTN_CUE_CFG.boxHDesktop;
+    const bob = Math.sin(simTime * BTN_CUE_CFG.bobFreq) * BTN_CUE_CFG.bobAmpPx;
+
+    ctx.save();
+    ctx.font = `bold ${fontPx}px Consolas, monospace`;
+    const textW = ctx.measureText(label).width;
+    const boxW = Math.min(w - BTN_CUE_CFG.edgePadPx * 2, textW + BTN_CUE_CFG.boxPadX * 2 + BTN_CUE_CFG.arrowSpacePx);
+
+    const offsetY = compact ? BTN_CUE_CFG.podOffsetYMobilePx : BTN_CUE_CFG.podOffsetYDesktopPx;
+    const minCueY = topH + (mobileMode ? BTN_CUE_CFG.minTopGapMobilePx : BTN_CUE_CFG.minTopGapDesktopPx);
+    const maxCueY = Math.max(minCueY, h - BTN_CUE_CFG.bottomPadPx - boxH);
+    const cueCx = Math.max(BTN_CUE_CFG.edgePadPx + boxW * 0.5, Math.min(w - BTN_CUE_CFG.edgePadPx - boxW * 0.5, baseScr.x));
+    const cueTopY = Math.max(minCueY, Math.min(maxCueY, baseScr.y - offsetY - boxH + bob));
+    const cueLeftX = cueCx - boxW * 0.5;
+
+    // 1. バッジ上端から点滅ボタン直下への動的破線サイトライン＆ポインター
+    if (BTN_CUE_CFG.showSightline && cueTopY > ptrTipY + BTN_CUE_CFG.ptrH + 4) {
+      ctx.strokeStyle = BTN_CUE_CFG.lineColor;
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash(BTN_CUE_CFG.dashPattern);
+      ctx.lineDashOffset = simTime * BTN_CUE_CFG.dashSpeed;
+      ctx.beginPath();
+      ctx.moveTo(cueCx, cueTopY);
+      ctx.lineTo(btnCx, ptrTipY + BTN_CUE_CFG.ptrH);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.lineDashOffset = 0;
+
+      // 点滅ボタン直下の上向き三角形ポインター
+      ctx.fillStyle = BTN_CUE_CFG.borderColor;
+      ctx.beginPath();
+      ctx.moveTo(btnCx, ptrTipY);
+      ctx.lineTo(btnCx - BTN_CUE_CFG.ptrHalfW, ptrTipY + BTN_CUE_CFG.ptrH);
+      ctx.lineTo(btnCx + BTN_CUE_CFG.ptrHalfW, ptrTipY + BTN_CUE_CFG.ptrH);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // 2. ポッド頭上の「PUSH [ボタン名] ↑」バッジ本体
+    const pulseAlpha = 0.78 + 0.22 * Math.abs(Math.sin(simTime * BTN_CUE_CFG.bobFreq * 0.6));
+    ctx.globalAlpha = pulseAlpha;
+    ctx.fillStyle = BTN_CUE_CFG.bgColor;
+    ctx.strokeStyle = BTN_CUE_CFG.borderColor;
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(cueLeftX, cueTopY, boxW, boxH);
+    ctx.strokeRect(cueLeftX, cueTopY, boxW, boxH);
+
+    ctx.fillStyle = BTN_CUE_CFG.textColor;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    const midY = cueTopY + boxH * 0.5;
+    ctx.fillText(label, cueLeftX + BTN_CUE_CFG.boxPadX, midY + 0.5, boxW - BTN_CUE_CFG.boxPadX * 2 - BTN_CUE_CFG.arrowSpacePx);
+
+    // バッジ右端のベクター上向き矢印
+    const ax = cueLeftX + boxW - BTN_CUE_CFG.boxPadX - 4;
+    const ah = compact ? 4.5 : 5.5;
+    ctx.strokeStyle = BTN_CUE_CFG.textColor;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(ax, midY + ah);
+    ctx.lineTo(ax, midY - ah);
+    ctx.moveTo(ax - 3.5, midY - ah + 3.5);
+    ctx.lineTo(ax, midY - ah);
+    ctx.lineTo(ax + 3.5, midY - ah + 3.5);
+    ctx.stroke();
+    ctx.restore();
   }
 
   // 通信・作業コールアウトの重なり回避設定
@@ -4464,16 +5289,28 @@ function renderTrainDrillOverlay(w, h) {
     ctx.fillStyle = "#67f3ff";
     ctx.fillText(`DRILL ${trainState.step + 1}/${TRAIN_STEPS.length} ${cleanTitle}${modeTag}`, bx + 8, by + 16, boxW - 16);
 
-    let detailText = st.brief;
-    if (st.id === "SYS_CHECK") {
-      const sTxt = trainState.starChecked ? "STAR:OK" : (compact ? "STAR:TAP[STAR]" : "STAR:[C]/BTN");
-      const lTxt = trainState.logChecked
-        ? "LOG:OK"
-        : (trainState.logOpened ? "LOG:CLOSE" : (compact ? "LOG:TAP[LOG]" : "LOG:[L]/BTN"));
-      detailText = `${sTxt} | ${lTxt}`;
+   let detailText = st.brief;
+    if (st.id === "SLIDE") {
+      detailText = trainState.gatePassed
+        ? "WIDE GATE OK -> LAND DRILL-ZONE"
+        : "FLY THROUGH WIDE GATE -> LAND ZONE";
+    } else if (st.id === "SYS_CHECK") {
+      const needAlt = st.scanAlt || 15.0;
+      if (!trainState.logChecked) {
+        detailText = trainState.logOpened
+          ? "READ ORDER -> CLOSE [LOG]"
+          : (compact ? "TAP [LOG] FOR NEXT ORDER" : "OPEN [LOG (L)] FOR NEXT ORDER");
+      } else if (!trainState.starChecked) {
+        detailText = cam.radarAlt >= needAlt
+          ? (compact ? "ALT 15M OK -> TAP [STAR:GUIDE]" : "ALT 15M OK -> PRESS [STAR:GUIDE]")
+          : `CLIMB ${Math.round(cam.radarAlt)}/${needAlt}m -> SET [STAR:GUIDE]`;
+      } else {
+        detailText = "STAR GUIDE OK -> LAND DRILL-ZONE";
+      }
     } else if (st.id === "PAD_B" && st.requireFault) {
-      const fTxt = (fault && fault.type) ? `FAULT:ON (${fault.timer.toFixed(0)}s)` : "TAP [INJECT FAULT]";
-      detailText = `${fTxt} -> LAND PAD-B`;
+      const fTxt = (fault && fault.type) ? "FAULT:ACTIVE" : (compact ? "TAP [INJECT FAULT]" : "PRESS [INJECT FAULT]");
+      const bonusTxt = trainState.bonusGatePassed ? " [BONUS OK]" : "";
+      detailText = `${fTxt} -> LAND PAD-B${bonusTxt}`;
     } else if (st.id === "EMERG") {
       if (!trainState.emergTested) {
         const altOk = cam.radarAlt >= TRAIN_BTN_CFG.emergMinAlt;
@@ -4563,10 +5400,22 @@ function renderTrainDrillOverlay(w, h) {
       });
     }
 
+   const activeTrainStep = (currentEnvKey === "TRAIN" && autoMode === "OFF" && !trainState.completed)
+      ? TRAIN_STEPS[trainState.step]
+      : null;
     const headingShip = autoMode === "SHIP" ||
-      (autoMode === "LOOP" && (loopPhase === "RETURN_SHIP" || loopPhase === "ABORT_SHIP"));
+      (autoMode === "LOOP" && (loopPhase === "RETURN_SHIP" || loopPhase === "ABORT_SHIP")) ||
+      Boolean(activeTrainStep && activeTrainStep.target === "SHIP");
+    const headingZone = Boolean(activeTrainStep && activeTrainStep.target === "DRILL_ZONE" && trainZone);
     if (headingShip) {
       row2.push({ text: "TGT:SHP", color: "#55ffaa" });
+    } else if (headingZone) {
+      const zDx = (trainZone.x1 + trainZone.x2) * 0.5 - pod.x;
+      const zDy = (pod.y + TRAIN_BTN_CFG.footOffsetM) - trainZone.y;
+      row2.push({
+        text: `${isNarrow ? "ZN" : "ZONE"}:${fmtSigned(zDx)},${fmtSigned(zDy)}`,
+        color: "#ffd166"
+      });
     } else if (pads.length > 0) {
       let tIdx = (pod.targetPadIdx >= 0 && pads[pod.targetPadIdx]) ? pod.targetPadIdx : 0;
       if (pod.targetPadIdx < 0) {
@@ -4879,8 +5728,26 @@ function renderTrainDrillOverlay(w, h) {
       ctx.fillText(subMsg, w * 0.5, 112);
     }
 
-    // ターゲットパッドが画面外または遠方のときの水平ナビ表示
-    if (pod.parts.hull && pod.targetPadIdx >= 0 && pads[pod.targetPadIdx]) {
+  // ターゲットパッド・DRILL-ZONE・母艦への上部ナビ表示
+    const activeTrainStep = (currentEnvKey === "TRAIN" && autoMode === "OFF" && !trainState.completed)
+      ? TRAIN_STEPS[trainState.step]
+      : null;
+    if (pod.parts.hull && activeTrainStep && activeTrainStep.target === "DRILL_ZONE" && trainZone) {
+      const dx = (trainZone.x1 + trainZone.x2) * 0.5 - pod.x;
+      const dir = dx > 3 ? ">>>" : (dx < -3 ? "<<<" : "[OVERHEAD]");
+      ctx.textAlign = "center";
+      ctx.font = "12px Consolas, monospace";
+      ctx.fillStyle = "#ffd166";
+      ctx.fillText(`NAV: ${trainZone.label} ${dir} (${dx >= 0 ? "+" : ""}${dx.toFixed(0)} m)`, w * 0.5, 66);
+    } else if (pod.parts.hull && activeTrainStep && activeTrainStep.target === "SHIP" && ship) {
+      const dx = ship.x - pod.x;
+      const dy = pod.y - (ship.y + ship.drogueY);
+      const dir = dx > 3 ? ">>>" : (dx < -3 ? "<<<" : "[ALIGNED]");
+      ctx.textAlign = "center";
+      ctx.font = "12px Consolas, monospace";
+      ctx.fillStyle = "#55ffaa";
+      ctx.fillText(`NAV: MOTHERSHIP ${dir} (DX ${dx >= 0 ? "+" : ""}${dx.toFixed(0)} m / UP ${dy >= 0 ? "+" : ""}${dy.toFixed(0)} m)`, w * 0.5, 66);
+    } else if (pod.parts.hull && pod.targetPadIdx >= 0 && pads[pod.targetPadIdx]) {
       const tPad = pads[pod.targetPadIdx];
       const tx = (tPad.x1 + tPad.x2) * 0.5;
       const dx = tx - pod.x;
@@ -4892,15 +5759,26 @@ function renderTrainDrillOverlay(w, h) {
     }
   }
 
-  // --- イベントリスナー設定 ---
- window.addEventListener("keydown", (e) => {
+// --- イベントリスナー設定 ---
+  const KEY_CFG = {
+    preventFlightKeys: ["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]
+  };
+  window.addEventListener("keydown", (e) => {
+    if (KEY_CFG.preventFlightKeys.includes(e.code)) {
+      e.preventDefault();
+      if (document.activeElement && document.activeElement.tagName === "BUTTON") {
+        document.activeElement.blur();
+      }
+    }
     keys[e.code] = true;
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === "KeyR") manualReset();
     if (e.code === "KeyE") triggerSAS();
-  if (e.code === "KeyG") triggerAutoLand();
-   if (e.code === "KeyF") toggleAssist();
-  if (e.code === "KeyC") toggleStarMode();
+    if (e.code === "KeyG") triggerAutoLand();
+    if (e.code === "KeyF") toggleAssist();
+   if (e.code === "KeyC") toggleStarMode();
     if (e.code === "KeyL") toggleScenarioModal();
+    if (e.code === "KeyN") toggleNavCompass();
   });
 
   window.addEventListener("keyup", (e) => {
@@ -5003,13 +5881,112 @@ canvas.addEventListener("touchstart", (e) => {
   canvas.addEventListener("touchend", endTouches, { passive: false });
   canvas.addEventListener("touchcancel", endTouches, { passive: false });
 
-function updateEnvButtons() {
+const ENV_UI_CFG = {
+    order: ["TRAIN", "MOON", "MARS", "TITAN", "HEAVY"],
+    labels: {
+      TRAIN: "[ENV: 0:TRAIN]",
+      MOON: "[ENV: 1:MOON]",
+      MARS: "[ENV: 2:MARS]",
+      TITAN: "[ENV: 3:TITAN]",
+      HEAVY: "[ENV: 4:HEAVY]"
+    }
+  };
+
+const TRAIN_COMPLETE_CFG = {
+    deployEnvKey: "MOON",
+    storyCaseIdx: 0
+  };
+
+  const btnEnvCycle = document.getElementById("btnEnvCycle");
+  const btnNavMode = document.getElementById("btnNavMode");
+  const trainCompleteBanner = document.getElementById("trainCompleteBanner");
+  const btnTcStory = document.getElementById("btnTcStory");
+  const btnTcFreeMoon = document.getElementById("btnTcFreeMoon");
+  const btnTcStay = document.getElementById("btnTcStay");
+
+  function showTrainCompleteBanner(visible) {
+    if (!trainCompleteBanner) return;
+    trainCompleteBanner.classList.toggle("show", Boolean(visible));
+  }
+
+  function updateEnvButtons() {
     document.querySelectorAll("[data-env]").forEach((b) => {
       b.classList.toggle("active", b.getAttribute("data-env") === currentEnvKey);
     });
+    if (btnEnvCycle) {
+      btnEnvCycle.textContent = ENV_UI_CFG.labels[currentEnvKey] || `[ENV: ${currentEnvKey}]`;
+    }
   }
 
-const btnAssist = document.getElementById("btnAssist");
+  function updateNavButton() {
+    if (!btnNavMode) return;
+    btnNavMode.textContent = navCompassEnabled ? "[NAV: ON]" : "[NAV: OFF]";
+    btnNavMode.classList.toggle("active", navCompassEnabled);
+  }
+
+  function toggleNavCompass() {
+    navCompassEnabled = !navCompassEnabled;
+    updateNavButton();
+  }
+
+  function selectEnv(nextEnvKey) {
+    if (!nextEnvKey) return;
+    showTrainCompleteBanner(false);
+    if (autoMode !== "OFF") {
+      autoMode = "OFF";
+      closeLoopAutoModalIfOpen();
+      updateAutoButtons();
+    }
+    currentEnvKey = nextEnvKey;
+    trainState.step = 0;
+    trainState.completed = false;
+    if (nextEnvKey === "TRAIN") {
+      touchGuideState.leftDone = false;
+      touchGuideState.rightDone = false;
+      touchGuideState.leftAlpha = 1;
+      touchGuideState.rightAlpha = 1;
+    }
+    resetSim();
+    notifyScenarioEnvEnter();
+  }
+
+  if (btnEnvCycle) {
+    btnEnvCycle.addEventListener("click", () => {
+      const idx = ENV_UI_CFG.order.indexOf(currentEnvKey);
+      const nextKey = ENV_UI_CFG.order[(idx + 1) % ENV_UI_CFG.order.length];
+      selectEnv(nextKey);
+    });
+  }
+
+  if (btnNavMode) btnNavMode.addEventListener("click", toggleNavCompass);
+  updateNavButton();
+
+  if (btnTcStory) {
+    btnTcStory.addEventListener("click", () => {
+      if (SCENARIO_LIST.length > 0) {
+        scenarioState.activeIdx = TRAIN_COMPLETE_CFG.storyCaseIdx;
+        updateScenarioButton();
+        renderScenarioModal();
+      }
+      selectEnv(TRAIN_COMPLETE_CFG.deployEnvKey);
+      announceActiveScenario();
+    });
+  }
+  if (btnTcFreeMoon) {
+    btnTcFreeMoon.addEventListener("click", () => {
+      scenarioState.activeIdx = -1;
+      updateScenarioButton();
+      renderScenarioModal();
+      selectEnv(TRAIN_COMPLETE_CFG.deployEnvKey);
+    });
+  }
+  if (btnTcStay) {
+    btnTcStay.addEventListener("click", () => {
+      showTrainCompleteBanner(false);
+    });
+  }
+
+  const btnAssist = document.getElementById("btnAssist");
   function updateAssistButton() {
     if (!btnAssist) return;
     btnAssist.textContent = assistEnabled ? "[ASSIST: ON]" : "[ASSIST: OFF]";
@@ -5025,15 +6002,7 @@ const btnAssist = document.getElementById("btnAssist");
   // UIボタン処理
   document.querySelectorAll("[data-env]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      if (autoMode !== "OFF") {
-        autoMode = "OFF";
-        updateAutoButtons();
-      }
-      currentEnvKey = btn.getAttribute("data-env");
-     trainState.step = 0;
-      trainState.completed = false;
-      resetSim();
-      notifyScenarioEnvEnter();
+      selectEnv(btn.getAttribute("data-env"));
     });
   });
 
@@ -5162,38 +6131,74 @@ if (btnStarMode) btnStarMode.addEventListener("click", toggleStarMode);
     }
   }
 
-function renderScenarioModal() {
-    if (!scModalTitle || !scModalBody) return;
-    const sc = getActiveScenario();
-    const prog = getScenarioProgress(sc);
-    if (!sc || !prog) {
-      scModalTitle.textContent = "MISSION ARCHIVE (FREE FLIGHT)";
-      scModalBody.innerHTML = SCENARIO_LIST.length === 0
-        ? "<div>外部シナリオファイル（./scenarios/*.js）が読み込まれていません。</div>"
-        : "<div>現在フリーフライトモードです。[CASE] ボタンから CASE 01〜03 を切り替えられます。</div>";
-      return;
-    }
+const TRAIN_LOG_CFG = {
+    title: "TRAINING FLIGHT LOG // 0:TRAIN",
+    defaultScanAltM: 15,
+    tags: {
+      done: "[履修済]",
+      current: "[現在の指令]",
+      upcoming: "[今後の予告]"
+    },
+    completeTitle: "QUALIFICATION COMPLETE:",
+    completeBody: "全訓練課程を修了しました。このまま自由飛行を楽しむか、1:MOON 以降のストーリー（CASE 01〜03）へ出撃してください。"
+  };
 
-    scModalTitle.textContent = `${sc.code}: ${sc.title}`;
-    let html = `<div style="margin-bottom:10px;color:#9ec5e8;">${sc.summary}</div>`;
-    for (let i = 0; i < sc.nodes.length; i++) {
-      const node = sc.nodes[i];
-      const done = Boolean(prog.cleared[node.id]);
-      const open = isScenarioNodeUnlocked(node, prog);
-      const cls = done ? "done" : (open ? "open" : "locked");
-      const tag = done ? "[CLEARED]" : (open ? "[OPEN]" : "[LOCKED]");
-      html += `<div class="sc-node ${cls}">`;
-      html += `<div><span class="sc-tag ${cls}">${tag}</span>${node.env} : ${node.title}</div>`;
-      html += `<div>${open || done ? node.brief : "前提となる調査ログを回収すると座標が開示されます。"}</div>`;
-      if (done && node.clueLog) {
-        html += `<div class="sc-clue">${node.clueLog}</div>`;
+  function renderScenarioModal() {
+    if (!scModalTitle || !scModalBody) return;
+    if (currentEnvKey === "TRAIN" && autoMode !== AUTO_CFG.loopMode) {
+      scModalTitle.textContent = TRAIN_LOG_CFG.title;
+      let html = `<div style="margin-bottom:10px;color:#9ec5e8;">パイロット基礎資格ドリル（全${TRAIN_STEPS.length}段階）。履修済みの項目・現在の指令・母艦帰還までの予定を確認できます。</div>`;
+      for (let i = 0; i < TRAIN_STEPS.length; i++) {
+        const st = TRAIN_STEPS[i];
+        const isDone = trainState.completed || i < trainState.step;
+        const isCurrent = !trainState.completed && i === trainState.step;
+        const cls = isDone ? "done" : (isCurrent ? "open" : "locked");
+        const tag = isDone ? TRAIN_LOG_CFG.tags.done : (isCurrent ? TRAIN_LOG_CFG.tags.current : TRAIN_LOG_CFG.tags.upcoming);
+        html += `<div class="sc-node ${cls}">`;
+        html += `<div><span class="sc-tag ${cls}">${tag}</span>${st.title}</div>`;
+        html += `<div>${st.logOrder || st.brief}</div>`;
+        if (isCurrent && st.id === "SYS_CHECK") {
+          const altM = st.scanAlt || TRAIN_LOG_CFG.defaultScanAltM;
+          html += `<div class="sc-clue">手順: この [LOG] を閉じて離陸 -> 高度 ${altM}m 以上へ上昇 -> [STAR] ボタンで GUIDE（星座線）を確認 -> DRILL-ZONE へ着陸。</div>`;
+        }
+        html += `</div>`;
       }
-      html += `</div>`;
+      if (trainState.completed) {
+        html += `<div class="sc-final"><strong>${TRAIN_LOG_CFG.completeTitle}</strong><br>${TRAIN_LOG_CFG.completeBody}</div>`;
+      }
+      scModalBody.innerHTML = html;
+    } else {
+      const sc = getActiveScenario();
+      const prog = getScenarioProgress(sc);
+      if (!sc || !prog) {
+        scModalTitle.textContent = "MISSION ARCHIVE (FREE FLIGHT)";
+        scModalBody.innerHTML = SCENARIO_LIST.length === 0
+          ? "<div>外部シナリオファイル（./scenarios/*.js）が読み込まれていません。</div>"
+          : "<div>現在フリーフライトモードです。[CASE] ボタンから CASE 01〜03 を切り替えられます。</div>";
+        return;
+      }
+
+      scModalTitle.textContent = `${sc.code}: ${sc.title}`;
+      let html = `<div style="margin-bottom:10px;color:#9ec5e8;">${sc.summary}</div>`;
+      for (let i = 0; i < sc.nodes.length; i++) {
+        const node = sc.nodes[i];
+        const done = Boolean(prog.cleared[node.id]);
+        const open = isScenarioNodeUnlocked(node, prog);
+        const cls = done ? "done" : (open ? "open" : "locked");
+        const tag = done ? "[CLEARED]" : (open ? "[OPEN]" : "[LOCKED]");
+        html += `<div class="sc-node ${cls}">`;
+        html += `<div><span class="sc-tag ${cls}">${tag}</span>${node.env} : ${node.title}</div>`;
+        html += `<div>${open || done ? node.brief : "前提となる調査ログを回収すると座標が開示されます。"}</div>`;
+        if (done && node.clueLog) {
+          html += `<div class="sc-clue">${node.clueLog}</div>`;
+        }
+        html += `</div>`;
+      }
+      if (prog.solved && sc.finalReport) {
+        html += `<div class="sc-final"><strong>FINAL REPORT:</strong><br>${sc.finalReport}</div>`;
+      }
+      scModalBody.innerHTML = html;
     }
-    if (prog.solved && sc.finalReport) {
-      html += `<div class="sc-final"><strong>FINAL REPORT:</strong><br>${sc.finalReport}</div>`;
-    }
-    scModalBody.innerHTML = html;
   }
 
   function toggleScenarioModal(forceState) {
